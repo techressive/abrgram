@@ -1,99 +1,246 @@
-# Abrgram
+<p align="center">
+  <img src="docs/assets/abrgram-banner.svg" alt="Abrgram؛ فایل‌هایت، همیشه همراهت — فایل‌منیجر ابری فارسی برای اندروید" width="100%" />
+</p>
 
-Open-source Persian Android cloud file manager, version **0.8**, licensed under [MIT](LICENSE). Third-party components retain their own licenses.
+<p align="center">
+  <a href="https://github.com/techressive/abrgram"><img src="https://img.shields.io/badge/version-0.8%20%7C%20preview-3978F6?style=flat-square" alt="نسخهٔ پیش‌نمایش ۰٫۸" /></a>
+  <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&amp;logo=android&amp;logoColor=white" alt="اندروید ۸ و بالاتر" />
+  <img src="https://img.shields.io/badge/Kotlin-2.2.21-7F52FF?style=flat-square&amp;logo=kotlin&amp;logoColor=white" alt="ساخته‌شده با کاتلین" />
+  <img src="https://img.shields.io/badge/Jetpack-Compose-4285F4?style=flat-square&amp;logo=jetpackcompose&amp;logoColor=white" alt="رابط کاربری Jetpack Compose" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-6C9AFF?style=flat-square" alt="مجوز MIT" /></a>
+</p>
 
-Developed by حسین امجد (Techressive): [GitHub](https://github.com/techressive) · [Instagram](https://www.instagram.com/techressive/).
+<div dir="rtl">
 
-A native Persian Android file manager backed directly by a personal Telegram account. Kotlin, Jetpack Compose, Material 3 and TDLib; no application server or bot required.
+# Abrgram | ابرگرام
 
-**Development build, not a finished release.** See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) for what has actually been verified and what remains. There are no sample cloud files or simulated transfers in the application. An unconfigured build displays a Persian explanation instead of pretending login works.
+### فایل‌های شما، در فضای شخصی تلگرام شما.
 
-## Signing in as a user
+**Abrgram** یک فایل‌منیجر ابری متن‌باز برای اندروید است که فایل‌ها و پوشه‌ها را در کانال خصوصی حساب تلگرام خودتان نگه می‌دارد. رابط فارسی، مدیریت پوشه‌ها، پیش‌نمایش فایل و نمایش زندهٔ وضعیت بارگذاری، این فضای شخصی را به تجربه‌ای آشنا برای مدیریت فایل تبدیل می‌کنند.
 
-Install a configured Abrgram APK, tap «بریم تو کارش!», enter your phone number and the code Telegram sends, then your two-step verification password if enabled. Telegram may also request email verification. Users never obtain or enter an API ID, API hash, bot token or server address.
+برای استفاده از نسخهٔ پیکربندی‌شده، کافی است با شمارهٔ تلفن و کد تأیید تلگرام وارد شوید. **کاربر نهایی نیازی به دریافت API، ساخت ربات یا راه‌اندازی سرور ندارد.**
 
-Like [TeleDrive’s bundled configuration](https://github.com/senapati484/teledrive/blob/main/src/lib/telegram/config.ts), Abrgram uses one application credential pair for its installations. The publisher supplies Abrgram’s own pair once at build time. This is distinct from each user’s private Telegram login. Release builds refuse to proceed without valid publisher configuration.
+[شروع کار](#getting-started) · [امکانات](#features) · [تصویر برنامه](#preview) · [ساخت پروژه](#build) · [حریم خصوصی](#privacy) · [مشارکت](#contributing)
 
-For the exact source comparison and one-time setup, see [docs/LOGIN.md](docs/LOGIN.md).
+> [!NOTE]
+> **نسخهٔ ۰٫۸ در حال توسعه است.** امکانات زیر در کد پیاده‌سازی شده‌اند؛ آزمون کامل ورود، انتقال فایل و بازیابی چنددستگاهی با حساب واقعی هنوز ثبت نشده است. آخرین اجرای ثبت‌شدهٔ آزمون‌های واحد، **۲۴ آزمون موفق** داشته است. جزئیات در [وضعیت توسعه](DEVELOPMENT_STATUS.md) آمده است.
 
-## Publisher setup and build
+<a id="features"></a>
 
-1. Open this directory in Android Studio and select a JDK 17 installation for Gradle.
-2. Install Android SDK platform 36 and build tools. Set `sdk.dir` in your untracked `local.properties` to your SDK directory.
-3. Register a legitimate developer application at [my.telegram.org](https://my.telegram.org/apps), following [Telegram's API requirements](https://core.telegram.org/api/obtaining_api_id). Configure the developer application once; ordinary users never supply API credentials.
-4. Use `local.properties.example` as a reference and add these lines to **untracked** `local.properties`, or set the equivalent environment variables:
+## ✨ امکانات
 
-   ```properties
-   TELEGRAM_API_ID=your_numeric_application_id
-   TELEGRAM_API_HASH=your_application_hash
-   ```
+| بخش | آنچه در اختیار دارید |
+| --- | --- |
+| 📁 **مدیریت فایل و پوشه** | ساخت پوشه، تغییر نام، جابه‌جایی، کپی، علاقه‌مندی‌ها و سطل زبالهٔ قابل‌بازیابی؛ همراه با نمایش فهرستی و شبکه‌ای. |
+| 📤 **بارگذاری با جزئیات زنده** | نوار پیشرفت مستقل برای هر فایل، درصد، حجم ارسال‌شده و کل حجم، سرعت فعلی و تخمین زمان باقی‌مانده؛ همراه با اعلان انتقال. |
+| 🧭 **پیدا کردن سریع فایل‌ها** | دسته‌بندی، جست‌وجو، مرتب‌سازی، دسترسی سریع و پیمایش پوشه‌های تو‌در‌تو. |
+| 📥 **دریافت و استفادهٔ آفلاین** | ذخیره در مسیر انتخابی، نگه‌داری نسخهٔ آفلاین، اشتراک‌گذاری با برنامه‌های دیگر و بررسی یکپارچگی دانلود با SHA-256. |
+| 🖼️ **پیش‌نمایش محتوا** | مشاهدهٔ تصویر، متن و PDF و پخش صدا و ویدئو پس از دریافت فایل. |
+| 🌙 **طراحی فارسی** | رابط راست‌به‌چپ، قلم وزیرمتن، تاریخ شمسی، اعداد فارسی یا لاتین، تم روشن و تیره و پس‌زمینهٔ مشکی AMOLED. |
+| 🔌 **تنظیمات اتصال و انتقال** | صف بارگذاری، تلاش مجدد، گزینهٔ بارگذاری فقط با Wi-Fi و پشتیبانی از پیوند پراکسی SOCKS5 و MTProto. |
 
-5. Run:
+در آماده‌سازی اولیه، سه پوشهٔ **«عکس ها»**، **«ویدیو ها»** و **«فایل ها»** ساخته می‌شوند. فایل‌های قبلی خودکار جابه‌جا نمی‌شوند و تغییر نام، انتقال یا حذف پوشه‌های پیش‌فرض حفظ می‌شود.
 
-   ```sh
-   ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
-   ```
+### پیشرفت واقعی، برای هر فایل
 
-The debug APK is produced at `app/build/outputs/apk/debug/app-debug.apk`. Install with Android Studio or `adb install -r app/build/outputs/apk/debug/app-debug.apk`. Android 8.0/API 26 or newer; arm64-v8a, armeabi-v7a and x86_64 are packaged. JDK 17, Gradle 8.14.6, AGP 8.13.2 and Kotlin 2.2.21 are pinned for a reproducible SDK 36 toolchain.
+پس از انتخاب فایل، پنل انتقال باز می‌شود. اطلاعات بارگذاری از شمارنده‌های واقعی TDLib دریافت می‌شود و هنگام انتقال، تقریباً هر ثانیه به‌روز می‌شود. هر فایل سرعت و وضعیت مستقل دارد؛ برای زمان باقی‌مانده نیز تنها در صورت قابل‌اندازه‌گیری بودن سرعت، تخمین نمایش داده می‌شود.
 
-Developer API configuration is embedded into the APK as required by a native Telegram client; it is not a substitute for server secrets. Never put session files, account passwords, verification codes or signing keys in source control. See [Telegram API terms](https://core.telegram.org/api/terms).
+مراحل **آماده‌سازی فایل**، **بارگذاری** و **انتظار برای تأیید نهایی** از هم جدا هستند. رسیدن نوار ارسال به ۱۰۰٪ به‌تنهایی به معنای پایان کار نیست؛ تأیید اطلاعات فایل در فضای ابری نیز باید انجام شود.
 
-## Current implementation
+<a id="preview"></a>
 
-- Persian-first RTL interface with Vazirmatn, accessible labels, Persian digits and Persian calendar dates; optional Latin digits.
-- Welcome, Telegram phone/code/password/email authentication state handling, automatic private storage channel discovery/creation.
-- Home with real storage totals, categories and quick access; file explorer, list/grid layouts, search, sorting and nested breadcrumbs.
-- Folder creation, rename, move, copy, favorites, recoverable trash and restoration using remote metadata events.
-- Original-quality document uploads, SAF multi-file and tree selection, Android share imports, persistent WorkManager upload queue, foreground transfer notifications and retry.
-- SHA-256 verified original downloads to a user-selected SAF destination, offline file storage and native content-URI sharing.
-- Image zoom, bounded text and PDF previews, Media3 audio/video playback after download.
-- Light/dark/system themes, Wi-Fi-only upload preference and optional user-supplied SOCKS5/MTProto proxy links.
+## 📱 نگاهی به برنامه
 
-This list describes code paths present, not live-account acceptance results. Read the development status before relying on the app for irreplaceable files.
+<p align="center">
+  <img src="docs/screenshots/welcome.png" alt="تصویر واقعی از صفحهٔ آغازین نسخهٔ اولیهٔ Abrgram در شبیه‌ساز اندروید" width="260" />
+</p>
 
-## Recovery and synchronization
+<p align="center"><sub>تصویر واقعی از صفحهٔ آغازین نسخهٔ اولیه؛ نام و برخی جزئیات رابط در نسخهٔ ۰٫۸ تغییر کرده‌اند. این تصویر، نمای فعلی پنل انتقال یا فایل‌ها نیست.</sub></p>
 
-See [docs/FILESYSTEM.md](docs/FILESYSTEM.md). Room is a cache; the private Telegram channel stores both content and versioned metadata. Reinstall, log into the same Telegram account, and the application discovers the marked channel and replays its event history. Nested and empty folders, names, favorites and trash state are represented remotely. Content is not reuploaded for renames, moves or copies.
+<a id="getting-started"></a>
 
-Do not delete the channel or its messages. Do not alter its description marker. If multiple marked channels exist, initialization stops rather than silently choosing one. Simultaneous first initialization from two devices needs manual resolution; see known limitations.
+## 🚀 شروع کار
 
-## Privacy
+۱. برای دریافت بسته‌های منتشرشده، بخش [Releases](https://github.com/techressive/abrgram/releases) را بررسی کنید. اگر هنوز APK ارائه نشده است، می‌توانید با [راهنمای ساخت](#build) نسخهٔ شخصی خود را بسازید.
 
-Telegram sessions remain on the device. TDLib's database key is encrypted with an Android Keystore key; the encrypted key and Telegram database are excluded from Android backups. Codes and two-step passwords are not persisted or logged by Abrgram. Local filenames and offline content are in the Android application sandbox; app-level encryption of cached metadata and offline files is not provided.
+۲. شمارهٔ تلفن حساب تلگرام خود را وارد کنید و کدی را که تلگرام ارسال می‌کند بنویسید. اگر تأیید دومرحله‌ای فعال باشد، رمز آن نیز لازم است؛ تلگرام ممکن است تأیید ایمیل درخواست کند.
 
-The app loads Telegram chat-list metadata to identify an owned private storage channel; it does not fetch unrelated conversation histories or contacts. File content and metadata travel directly between TDLib and Telegram. No advertising, analytics, proprietary authentication server or mandatory subscription is included. Telegram cloud storage is **not end-to-end encrypted by default**. There is no promise of unlimited or permanent storage. Telegram service limits and terms apply.
+۳. اجازه دهید فضای خصوصی برنامه شناسایی یا ساخته شود؛ سپس فایل‌ها را از دکمهٔ افزودن انتخاب کنید و وضعیت ارسال هرکدام را ببینید.
 
-## Signed releases
+**برای اولین راه‌اندازی، ابتدا روی یک دستگاه وارد شوید.** ساخت هم‌زمان فضای اولیه روی دو دستگاه ممکن است به ایجاد دو کانال ذخیره‌سازی منجر شود. انتخاب یا ادغام خودکار این کانال‌ها هنوز پیاده‌سازی نشده است.
 
-Keep the signing keystore outside this repository. Configure environment variables (or untracked `local.properties`): `SIGNING_STORE_FILE` (absolute path), `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD`.
+<a id="privacy"></a>
+
+## 🔐 حریم خصوصی و مالکیت داده‌ها
+
+**Abrgram سرور اختصاصی برای دریافت فایل‌ها یا اطلاعات ورود شما ندارد.** فایل و اطلاعات پوشه‌ها مستقیماً بین دستگاه شما و تلگرام منتقل می‌شوند؛ توسعه‌دهنده از طریق برنامه آن‌ها را دریافت نمی‌کند. تبلیغات و ابزار تحلیل رفتار کاربر نیز در برنامه وجود ندارد.
+
+- **حساب متعلق به شماست.** فضای ذخیره‌سازی، کانالی خصوصی در حساب تلگرام خود شماست؛ ربات یا حساب توسعه‌دهنده مالک آن نیست.
+- **نشست ورود روی دستگاه می‌ماند.** کلید پایگاه دادهٔ TDLib با Android Keystore محافظت می‌شود. Abrgram کد ورود و رمز دومرحله‌ای را ذخیره یا ثبت نمی‌کند.
+- **تلگرام همچنان پردازشگر داده است.** ذخیره‌سازی ابری تلگرام در این برنامه رمزگذاری سرتاسری ندارد و Abrgram نیز لایهٔ رمزگذاری سرتاسری فایل اضافه نمی‌کند. اطلاعات تحت سیاست‌ها و محدودیت‌های تلگرام قرار می‌گیرند.
+- **نسخه‌های محلی روی گوشی ذخیره می‌شوند.** کش اطلاعات فایل‌ها و فایل‌های آفلاین در فضای اختصاصی برنامه هستند؛ رمزگذاری مستقل این نسخه‌ها در سطح برنامه ارائه نشده است.
+- **دسترسی محدود به نیاز برنامه است.** برای یافتن کانال ذخیره‌سازی، اطلاعات فهرست گفت‌وگوها بررسی می‌شود؛ برنامه تاریخچهٔ گفت‌وگوهای شخصی نامرتبط یا مخاطبان را درخواست نمی‌کند.
+- **اشتراک‌گذاری انتخابی است.** اگر فایلی را به برنامه‌ای دیگر بفرستید یا خودتان گزارشی برای توسعه‌دهنده ارسال کنید، اطلاعات انتخاب‌شده در اختیار گیرنده قرار می‌گیرد.
+
+برای فایل‌های مهم، نسخهٔ پشتیبان مستقل داشته باشید. Abrgram تضمین فضای نامحدود یا نگه‌داری دائمی داده‌ها ارائه نمی‌کند.
+
+## ☁️ فایل‌ها چگونه نگه‌داری می‌شوند؟
+
+محتوای فایل‌ها به‌صورت سند در کانال خصوصی شما ارسال می‌شود. نام‌ها، پوشه‌ها، علاقه‌مندی‌ها و وضعیت سطل زباله با رکوردهای نسخه‌دار جداگانه ثبت می‌شوند. پایگاه دادهٔ محلی نقش کش را دارد و مرجع اصلی اطلاعات، کانال ذخیره‌سازی است.
+
+این ساختار برای بازسازی فایل‌ها و پوشه‌ها پس از نصب مجدد طراحی شده است: با همان حساب وارد می‌شوید، کانال شناسایی می‌شود و رکوردهای آن دوباره خوانده می‌شوند. آزمون عملی بازیابی پس از نصب مجدد و بازیابی چنددستگاهی همچنان لازم است.
+
+> [!IMPORTANT]
+> پیام‌هایی که با `ABRGRAM_EVENT_V1` شروع می‌شوند، **رکورد بازیابی هستند، نه خطا**. کانال، این پیام‌ها و نشان شناسایی موجود در توضیحات کانال را حذف یا ویرایش نکنید؛ تغییر آن‌ها می‌تواند دسترسی برنامه به ساختار فایل‌ها را مختل کند.
+
+شرح فنی پروتکل، بررسی یکپارچگی و بازیابی در [مستندات فایل‌سیستم](docs/FILESYSTEM.md) آمده است.
+
+<a id="build"></a>
+
+## 🛠️ ساخت پروژه با Android Studio
+
+این بخش برای **توسعه‌دهندگان و منتشرکنندگان برنامه** است. کاربران نسخهٔ آماده نباید این مراحل را انجام دهند.
+
+### پیش‌نیازها
+
+- Android Studio با **JDK 17** برای Gradle
+- Android SDK Platform **36** و ابزارهای ساخت مرتبط
+- یک شناسهٔ برنامهٔ تلگرام، فقط برای منتشرکنندهٔ APK
+
+### دریافت و پیکربندی
+
+</div>
+
+```sh
+git clone https://github.com/techressive/abrgram.git
+cd abrgram
+cp local.properties.example local.properties
+```
+
+<div dir="rtl">
+
+پروژه را در Android Studio باز کنید. در فایل محلی `local.properties`، مسیر SDK و مشخصات برنامهٔ خود را وارد کنید:
+
+</div>
+
+```properties
+sdk.dir=/absolute/path/to/Android/sdk
+TELEGRAM_API_ID=your_numeric_application_id
+TELEGRAM_API_HASH=your_application_hash
+```
+
+<div dir="rtl">
+
+شناسه و هش API را از [پنل توسعه‌دهندگان تلگرام](https://my.telegram.org/apps) برای برنامهٔ خود دریافت کنید. مقادیر بالا فقط جای‌نگهدار هستند. `local.properties` در Git نادیده گرفته می‌شود؛ **اعتبارنامهٔ واقعی، نشست حساب و کلید امضا را هرگز commit نکنید.** تنظیم مشخصات برنامه یک بار در زمان ساخت انجام می‌شود و ورود هر کاربر همچنان به تأیید واقعی تلگرام نیاز دارد.
+
+### ساخت و بررسی
+
+</div>
+
+```sh
+# ساخت نسخهٔ قابل نصب برای توسعه
+./gradlew :app:assembleDebug
+
+# اجرای آزمون‌های واحد و بررسی ایستا
+./gradlew :app:testDebugUnitTest :app:lintDebug
+```
+
+<div dir="rtl">
+
+خروجی نسخهٔ توسعه در مسیر `app/build/outputs/apk/debug/app-debug.apk` قرار می‌گیرد. دستگاه باید اندروید **۸ / API 26** یا بالاتر داشته باشد؛ معماری‌های `arm64-v8a`، `armeabi-v7a` و `x86_64` در تنظیمات پروژه قرار دارند.
+
+<details>
+<summary><strong>ساخت نسخهٔ امضاشده برای انتشار</strong></summary>
+
+فایل keystore را بیرون از مخزن نگه دارید. مشخصات امضا را با متغیرهای محیطی یا در فایل محلی و نادیده‌گرفته‌شدهٔ `local.properties` تنظیم کنید:
+
+- `SIGNING_STORE_FILE` — مسیر مطلق فایل keystore
+- `SIGNING_STORE_PASSWORD` — رمز فایل
+- `SIGNING_KEY_ALIAS` — نام کلید
+- `SIGNING_KEY_PASSWORD` — رمز کلید
+
+از مسیر **Generate Signed Bundle / APK** در Android Studio یا فرمان زیر استفاده کنید:
+
+<div dir="ltr">
 
 ```sh
 ./gradlew :app:assembleRelease :app:bundleRelease
 ```
 
-Android Studio's Generate Signed Bundle / APK flow can also supply a signing configuration. Keep secure backups of the keystore: losing it can prevent updating distributed APKs. Never distribute an unconfigured build as a working Telegram client. Validate the release on physical devices and with an authorized test account before distribution.
+</div>
 
-## Sources and licenses
+ساخت نسخهٔ release بدون مشخصات معتبر برنامهٔ تلگرام متوقف می‌شود. قبل از توزیع، ورود، بارگذاری، دانلود و بازیابی را روی دستگاه واقعی آزمایش کنید و از keystore نسخهٔ پشتیبان امن نگه دارید.
 
-The application implementation is original. Reference-project availability, maintenance signals, licensing and design findings are documented in [docs/RESEARCH.md](docs/RESEARCH.md). No code was copied from their application implementations. Selected Apache-licensed AndroidX icon sources retain their original headers; see [docs/MATERIAL_ICONS.md](docs/MATERIAL_ICONS.md). Vazirmatn's SIL OFL is included. TDLib and its community Android AAR use BSL-1.0; see [docs/THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md).
+</details>
 
-## Version 0.8
+راهنمای ورود بدون API برای کاربر نهایی و جزئیات پیکربندی منتشرکننده: [docs/LOGIN.md](docs/LOGIN.md).
 
-- Root folders «عکس ها», «ویدیو ها» and «فایل ها» are created remotely during setup. Existing files are not moved; existing names and renamed/trashed default folders are respected.
-- AMOLED black dark background, developer profile icons, Persian Help and Privacy, and the Abrgram app name.
-- TDLib receives Android network changes; initialization retries transient failures. Warm sync reads new history rather than rediscovering every channel or replaying unchanged metadata. Edits/deletions and explicit Refresh trigger a complete rescan.
-- Pending/failed messages cannot enter the filesystem journal. Uploads require confirmed metadata, and rate-limited transfers respect Telegram's retry delay.
+## 🧩 فناوری‌ها و ساختار پروژه
 
-## Privacy and metadata
+| فناوری | کاربرد |
+| --- | --- |
+| **Kotlin · Jetpack Compose · Material 3** | برنامهٔ بومی اندروید و رابط کاربری |
+| **TDLib** | ارتباط مستقیم با تلگرام و مدیریت نشست و فایل |
+| **Room · DataStore** | کش فایل‌ها، وضعیت انتقال و تنظیمات |
+| **WorkManager** | صف و اجرای بارگذاری در پس‌زمینه |
+| **Media3 · Coil** | پخش رسانه و نمایش تصویر |
+| **Vazirmatn** | تایپوگرافی فارسی |
 
-Abrgram has no developer backend, advertising or analytics. Files and metadata move directly between the device and Telegram, and local caches/session files remain on the device. Developers do not receive your account credentials or files through the app. Telegram processes cloud data under its own policies; this is not end-to-end encrypted storage. Sharing files with another app or voluntarily sending a report discloses the selected information to that recipient.
+</div>
 
-`ABRGRAM_EVENT_V1` messages are checksummed recovery records, not error reports. Keep them and the storage channel: removing them can remove folder/file references. New records show their JSON as a collapsible quotation in Telegram while preserving the original wire format. Keep independent backups of important files.
+```text
+app/src/main/java/app/abrgram/
+├── data/       # فایل‌سیستم، کش محلی و تنظیمات
+├── telegram/   # نشست، ارتباط و درخواست‌های TDLib
+├── transfer/   # صف بارگذاری و محاسبهٔ پیشرفت
+└── ui/         # صفحه‌ها و اجزای رابط کاربری
 
-Version 0.8 validation uses unit tests and source review. No live-account connectivity or multi-device recovery test is claimed; build and device checks remain necessary before a stable release.
+docs/           # مستندات فنی، تصاویر و مجوز وابستگی‌ها
+```
 
-## Upload details
+<div dir="rtl">
 
-Selecting files opens the transfer panel. Each upload shows a progress bar, percentage, uploaded/total size, current speed and estimated remaining time when measurable. The notification also shows per-file progress, sizes and speed. These values come from TDLib's actual file counters, sampled once per second; speed excludes the first observed (possibly resumed/cached) byte count and falls to zero when no bytes advance. Preparation and final Telegram/filesystem confirmation have separate labels. A full byte bar does not mark the transfer complete until metadata is confirmed. Queued and waiting transfers retain their own status and last saved percentage; live speed is shown only while running.
+## 🧭 وضعیت و مسیر توسعه
 
-Settings ends with icon-only GitHub and Instagram profile links and the developer credit. Screen readers retain descriptive labels for both logos.
+تمرکز فعلی پروژه، کامل‌کردن و اعتبارسنجی تجربهٔ مدیریت فایل شخصی است. موارد مهم باقی‌مانده عبارت‌اند از:
+
+- آزمون کامل با حساب واقعی: ورود، فایل بزرگ، قطع اتصال، نصب مجدد و استفاده روی چند دستگاه.
+- مدیریت بهتر تداخل‌ها و انتخاب فضای ذخیره‌سازی در صورت وجود چند کانال.
+- صف دانلود پس‌زمینه و امکانات گروهی بیشتر برای دریافت فایل‌ها.
+- حذف دائمی و پاک‌سازی امن فایل‌های بلااستفاده؛ سطل زبالهٔ فعلی قابل‌بازیابی است و محتوای فیزیکی را حذف نمی‌کند.
+
+این فهرست تعهد زمانی برای انتشار نیست. وضعیت آزمون‌ها و محدودیت‌ها در [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) نگه‌داری می‌شود.
+
+<a id="contributing"></a>
+
+## 🤝 مشارکت و گزارش مشکل
+
+گزارش باگ، پیشنهاد تجربهٔ کاربری، بهبود مستندات و مشارکت در توسعه پذیرفته می‌شود.
+
+۱. پیش از شروع تغییر بزرگ، در [Issues](https://github.com/techressive/abrgram/issues) مسئله یا پیشنهاد را توضیح دهید.
+
+۲. برای گزارش باگ، نسخهٔ برنامه، نسخهٔ اندروید، مراحل بازتولید و رفتار مورد انتظار را بنویسید. اطلاعات حساس، شمارهٔ تلفن، کد ورود، هش API و فایل‌های شخصی را از تصاویر و گزارش‌ها حذف کنید.
+
+۳. تغییر را در شاخه‌ای مستقل انجام دهید، آزمون‌های مرتبط را اجرا کنید و یک Pull Request با توضیح مسئله، راه‌حل و نتیجهٔ بررسی‌ها بفرستید.
+
+**حریم خصوصی و ورود واقعی جزو اصول پروژه‌اند.** تغییرات نباید اطلاعات کاربران را به سرور توسعه‌دهنده ارسال کنند یا تأیید واقعی تلگرام را دور بزنند.
+
+## 📄 مجوز و قدردانی
+
+کد اصلی Abrgram با مجوز **[MIT](LICENSE)** منتشر شده است. وابستگی‌ها، قلم‌ها و نشان‌های تجاری شرایط و مجوزهای خود را دارند؛ فهرست کامل در [اطلاعیهٔ مجوزها](docs/THIRD_PARTY_NOTICES.md) آمده است.
+
+از پروژه‌های **TDLib**، **AndroidX**، **Vazirmatn**، **Simple Icons** و دیگر کتابخانه‌های متن‌بازی که ساخت این برنامه را ممکن کرده‌اند سپاسگزاریم. منابع مطالعاتی و بررسی پروژه‌های مرجع در [docs/RESEARCH.md](docs/RESEARCH.md) ثبت شده‌اند.
+
+Abrgram پروژه‌ای مستقل است و وابسته به تلگرام یا محصول رسمی آن نیست.
+
+---
+
+<p align="center">
+  <a href="https://github.com/techressive"><img src="docs/assets/github.svg" alt="حساب گیت‌هاب Techressive" width="30" height="30" /></a>
+  &nbsp;&nbsp;
+  <a href="https://www.instagram.com/techressive/"><img src="docs/assets/instagram.svg" alt="حساب اینستاگرام Techressive" width="30" height="30" /></a>
+</p>
+
+<p align="center"><strong>توسعه‌دهنده: حسین امجد · Techressive</strong></p>
+
+</div>
