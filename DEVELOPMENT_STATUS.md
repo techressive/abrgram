@@ -1,3 +1,7 @@
+## Version 0.8 source update
+
+MIT licensing, Abrgram branding/version, Persian default folders, AMOLED background, Help/Privacy and developer profile links are implemented. Network callbacks, serialized authentication, reconnect initialization, incremental history, metadata edit/delete invalidation, confirmed-message filtering and durable flood-wait handling were reviewed. No live Telegram account or multi-device/network acceptance run was performed for this update. No APK was packaged; the publisher builds with Android Studio. Focused `:app:testDebugUnitTest` passed (18 tests, 0 failures), including filesystem integrity and new folder/cursor/pending-message/flood-wait regressions. Independent source review reported no remaining blockers. Tracked source and 111 historical blobs passed the credential scan. Prior runtime evidence below refers to earlier versions.
+
 # Abrgram development status
 
 Updated 2026-12-07. This is an initial implementation, not an accepted production release.
@@ -40,4 +44,4 @@ Do not trust the application as the only copy of important data yet. This status
 
 ## Main app configuration (2026-12-07)
 
-The user withdrew the separate interface-testing request. Its source, build type, alternate runtime, test fixtures, screenshots and APK were removed from the current project. Only real Telegram authentication remains. Publisher credentials are saved in ignored local.properties and are not committed. The repository remains private and proprietary. The user requested source updates only and will build in Android Studio. No new APK or native-login acceptance is claimed for this change. A tracked placeholder-only local.properties.example documents setup; actual credentials remain in ignored local.properties. The staged tree and reachable Git history are scanned before pushing.
+The user withdrew the separate interface-testing request. Its source, build type, alternate runtime, test fixtures, screenshots and APK were removed from the current project. Only real Telegram authentication remains. Publisher credentials are saved in ignored local.properties and are not committed. At that point the repository remained private and proprietary; version 0.8 supersedes this with MIT licensing and public publication. The user requested source updates only and will build in Android Studio. No new APK or native-login acceptance is claimed for this change. A tracked placeholder-only local.properties.example documents setup; actual credentials remain in ignored local.properties. The staged tree and reachable Git history are scanned before pushing.

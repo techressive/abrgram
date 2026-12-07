@@ -2,7 +2,7 @@
 
 ## Storage identity
 
-A channel is eligible only when it is private, owned by the authenticated account, and its description equals `Abrgram personal storage · filesystem v1`. Its initial display title is `فضای ابرگرام`; discovery inspects main and archived chat lists and uses the description marker, so a changed display title is not the identity. Multiple matches cause a failure rather than data being silently split. No bot or external service owns the storage.
+A channel is eligible only when it is private, owned by the authenticated account, and its description equals `Abrgram personal storage · filesystem v1`. Its initial display title is `فضای Abrgram`; discovery inspects main and archived chat lists and uses the description marker, so a changed display title is not the identity. Multiple matches cause a failure rather than data being silently split. No bot or external service owns the storage.
 
 There is no cross-device atomic channel-creation primitive. Two devices initializing the account for the first time simultaneously can create separate eligible channels. Do the first login on one device before the next device. Automatic merge and a recovery selection UI are not implemented.
 
@@ -38,8 +38,10 @@ Recovery steps:
 4. Verify folder and file counts and download known sample files, comparing SHA-256.
 5. If refresh fails, preserve channel contents. Do not create another channel or delete suspected metadata messages to force recovery.
 
-A full history scan is used for correctness in this initial implementation. It is not yet optimized with remote checkpoints or incremental pagination. Multi-device runtime testing, retention checks, interrupted commit testing and large-history performance remain release gates.
+A full history scan is used on startup for a newly selected account/channel, explicit Refresh, and observed metadata edits or permanent deletions. Warm sync pages only newer confirmed server messages; an unchanged journal does not rewrite Room. Pending/failed messages are excluded. Telegram server message IDs are shifted by 20 bits, so older-page cursors preserve that encoding. No remote checkpoints are used. Multi-device runtime testing, retention checks, interrupted commit testing and large-history performance remain release gates.
 
 ## Security and integrity boundaries
 
 Checksums detect accidental corruption, not a malicious account owner or attacker who controls the Telegram session. Cloud data is not client-side encrypted. Physical message deletion is not exposed. The app never claims that Telegram guarantees permanent storage. Keep independent backups of irreplaceable content.
+
+Default root folders use stable canonical IDs and operation IDs, so concurrent setup remains idempotent. User renames, moves and trash are respected. New metadata retains its exact checksummed text; only Telegram formatting adds a collapsible JSON quotation.

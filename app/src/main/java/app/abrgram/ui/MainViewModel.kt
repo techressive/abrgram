@@ -14,11 +14,13 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import java.io.File
 
+@OptIn(kotlinx.coroutines.FlowPreview::class)
 class MainViewModel(application: Application): AndroidViewModel(application) {
     val app = application as AbrgramApplication
     val repository = app.repository
     val auth = app.telegram.authorization
     val connected = app.telegram.connection
+    val connectionStatus = app.telegram.connectionStatus
     val preferences = app.settings.flow.stateIn(viewModelScope, SharingStarted.Eagerly, Preferences())
     val nodes = repository.nodes.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val transfers = app.database.cache().observeTransfers().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -28,10 +30,27 @@ class MainViewModel(application: Application): AndroidViewModel(application) {
     val initialized = MutableStateFlow(false)
     init {
         viewModelScope.launch {
-            auth.collectLatest { if(it == "ready") {
-                try { repository.initialize(); initialized.value = true }
-                catch(e: Exception) { if(e is CancellationException) throw e; message.value = R.string.error_generic }
-            } else initialized.value = false }
+            combine(auth, connected) { authorization, online -> authorization == "ready" && online }.distinctUntilChanged().collectLatest { available ->
+                initialized.value = false
+                if(available) {
+                    var attempt = 0
+                    while(isActive) {
+                        try { withContext(Dispatchers.IO) { repository.initialize() }; initialized.value = true; break }
+                        catch(e: CancellationException) { throw e }
+                        catch(e: Exception) {
+                            message.value = if(e is MetadataIntegrityException) R.string.error_metadata else R.string.error_generic
+                            if(e !is TelegramFailure || (e.code != 429 && e.code < 500 && e.code != 408)) break
+                            val seconds = retryAfterSeconds(e.reason) ?: minOf(30, 2 shl attempt.coerceAtMost(4)).toLong()
+                            delay(seconds * 1000); attempt++
+                        }
+                    }
+                }
+            }
+        }
+        viewModelScope.launch {
+            app.telegram.changed.filter { repository.ownsChat(it) }.debounce(1000).collectLatest {
+                if(initialized.value && connected.value) runCatching { repository.sync() }
+            }
         }
         viewModelScope.launch {
             while(isActive) { delay(30_000); if(initialized.value && connected.value) runCatching { repository.sync() } }
@@ -42,6 +61,7 @@ class MainViewModel(application: Application): AndroidViewModel(application) {
         try { withContext(Dispatchers.IO) { check(generation == repository.session()); block() } }
         catch(e: CancellationException) { throw e }
         catch(e: Exception) { message.value = when {
+            e is MetadataIntegrityException -> R.string.error_metadata
             e is TelegramFailure && e.reason.contains("PHONE_NUMBER_INVALID") -> R.string.error_phone
             e is TelegramFailure && e.reason.contains("PHONE_CODE_INVALID") -> R.string.error_code
             e is TelegramFailure && e.reason.contains("PHONE_CODE_EXPIRED") -> R.string.error_code_expired
@@ -54,7 +74,7 @@ class MainViewModel(application: Application): AndroidViewModel(application) {
         finally { busy.value = false }
     } }
     fun login(input: String) = perform { app.telegram.authenticate(input) }
-    fun refresh() = perform { if(initialized.value) repository.sync() else { repository.initialize(); initialized.value = true } }
+    fun refresh() = perform { app.telegram.reconnect(); if(initialized.value) repository.sync(force = true) else { repository.initialize(); initialized.value = true } }
     fun createFolder(name: String, parent: String?, generation: Long = repository.session()) = perform {
         val node = Node(name = name.trim(), parent = parent, folder = true)
         repository.commit(Operation(kind = "create", target = node.id, node = node), generation)

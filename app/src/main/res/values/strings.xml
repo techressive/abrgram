@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">ابرگرام</string>
+    <string name="app_name">Abrgram</string>
     <string name="brand_latin">ABRGRAM</string>
     <string name="home">خانه</string>
     <string name="files">فایل‌ها</string>
@@ -9,7 +9,7 @@
     <string name="lets_go">بریم تو کارش!</string>
     <string name="telegram_note">فضای ابری شما با استفاده از حساب تلگرام ایجاد می‌شود.</string>
     <string name="privacy">حریم خصوصی</string>
-    <string name="privacy_text">فایل‌ها مستقیم در کانال خصوصی حساب تلگرام شما ذخیره می‌شوند. ابرگرام به مخاطبان و گفت‌وگوهای شخصی شما نیازی ندارد و تبلیغات یا ابزار تحلیل رفتار ندارد. فضای ابری تلگرام به‌صورت پیش‌فرض رمزگذاری سرتاسری ندارد. حذف کانال «فضای ابرگرام» یا پیام‌هایش ممکن است باعث از دست رفتن فایل‌ها شود. محدودیت‌ها و شرایط تلگرام اعمال می‌شود. خروج از حساب، فایل‌های ابری شما را حذف نمی‌کند.</string>
+    <string name="privacy_text">ما به فایل‌ها، شماره تلفن، کد ورود، رمز دومرحله‌ای یا حساب تلگرام شما دسترسی نداریم و آن‌ها را روی سرور خودمان دریافت یا ذخیره نمی‌کنیم. Abrgram سرور اختصاصی، تبلیغات یا ابزار تحلیل رفتار ندارد. فایل‌ها و اطلاعات پوشه‌ها مستقیم بین گوشی شما و تلگرام منتقل می‌شوند و در کانال خصوصی حساب خودتان نگه‌داری می‌شوند. بخشی از اطلاعات فایل‌ها و نسخه‌های آفلاین فقط روی گوشی ذخیره می‌شوند. برنامه برای پیدا کردن فضای ذخیره‌سازی، اطلاعات فهرست کانال‌ها را بررسی می‌کند؛ مخاطبان یا تاریخچه گفت‌وگوهای شخصی شما را دریافت نمی‌کند. تلگرام فایل‌ها و اطلاعات اتصال را طبق سیاست‌های خودش پردازش می‌کند. فضای ابری تلگرام به‌صورت پیش‌فرض رمزگذاری سرتاسری ندارد. اگر فایلی را با برنامه دیگری به اشتراک بگذارید یا خودتان گزارشی برای توسعه‌دهنده بفرستید، اطلاعات انتخاب‌شده در اختیار گیرنده قرار می‌گیرد. کد برنامه با مجوز MIT در گیت‌هاب قابل بررسی است.</string>
     <string name="connect_title">ورود با تلگرام</string>
     <string name="connect_description">با همان حساب تلگرامت وارد شو؛ فایل‌هایت همین‌جا منتظرند.</string>
     <string name="phone">شماره همراه</string>
@@ -22,9 +22,9 @@
     <string name="password_hint">رمز دومرحله‌ای حساب تلگرام خود را وارد کنید.</string>
     <string name="email_hint">ایمیل مورد درخواست تلگرام را وارد کنید.</string>
     <string name="email_code_hint">کد ارسال‌شده به ایمیل را وارد کنید.</string>
-    <string name="build_unconfigured">این نسخه هنوز برای اتصال آماده نیست. لطفاً نسخه پیکربندی‌شده ابرگرام را از سازنده دریافت کنید.</string>
+    <string name="build_unconfigured">این نسخه هنوز برای اتصال آماده نیست. لطفاً نسخه پیکربندی‌شده Abrgram را از سازنده دریافت کنید.</string>
     <string name="unsupported_auth">برای تکمیل این مرحله، ورود را در برنامه رسمی تلگرام بررسی کنید و دوباره تلاش کنید.</string>
-    <string name="hello">به ابرگرام خوش اومدی!</string>
+    <string name="hello">به Abrgram خوش اومدی!</string>
     <string name="hello_subtitle">یک جای امن‌تر برای مرتب نگه داشتن فایل‌ها</string>
     <string name="cloud_storage">فضای ابری من</string>
     <string name="stored_size">%1$s فایل ذخیره‌شده</string>
@@ -113,11 +113,11 @@
     <string name="persian_numbers">نمایش اعداد فارسی</string>
     <string name="transfer_settings">دانلود و بارگذاری</string>
     <string name="wifi_only">بارگذاری فقط با وای‌فای</string>
-    <string name="about">درباره ابرگرام</string>
+    <string name="about">درباره Abrgram</string>
     <string name="help">راهنما و حریم خصوصی</string>
-    <string name="version">نسخه ۰٫۱٫۰</string>
+    <string name="version">نسخه %1$s</string>
     <string name="licenses">مجوزهای متن‌باز</string>
-    <string name="licenses_text">TDLib و بسته اندروید آن: Boost Software License 1.0
+    <string name="licenses_text">Abrgram: MIT\nSimple Icons: CC0 1.0\nTDLib و بسته اندروید آن: Boost Software License 1.0
 Vazirmatn: SIL Open Font License 1.1
 AndroidX، Kotlin، Coroutines، Coil و Media3: Apache License 2.0
 متن مجوزها همراه پروژه ارائه شده است.</string>
@@ -177,4 +177,16 @@ AndroidX، Kotlin، Coroutines، Coil و Media3: Apache License 2.0
     <string name="error_code">کد تأیید درست نیست. دوباره بررسی کن.</string>
     <string name="error_code_expired">زمان استفاده از این کد تمام شده است. دوباره وارد شو.</string>
     <string name="error_password">رمز دومرحله‌ای درست نیست. دوباره تلاش کن.</string>
+    <string name="developer_credit">توسعه دهنده: حسین امجد Techressive</string>
+    <string name="github_profile">گیت‌هاب Techressive</string>
+    <string name="instagram_profile">اینستاگرام Techressive</string>
+    <string name="source_code">کد منبع Abrgram</string>
+    <string name="help_text">فایل‌ها از دکمه + اضافه می‌شوند. پوشه‌های «عکس ها»، «ویدیو ها» و «فایل ها» در اولین آماده‌سازی این نسخه ساخته می‌شوند. فایل‌های قبلی جابه‌جا نمی‌شوند و تغییر نام، انتقال یا حذف پوشه‌های پیش‌فرض محترم شمرده می‌شود.
+
+پیام‌هایی با عنوان ABRGRAM_EVENT_V1 در کانال خصوصی برنامه، خطا نیستند؛ اطلاعات لازم برای بازیابی نام فایل‌ها، پوشه‌ها، علاقه‌مندی‌ها و سطل زباله‌اند. حذف کانال یا این پیام‌ها ممکن است باعث از دست رفتن اطلاعات فایل‌ها شود. در نسخه جدید متن این اطلاعات در پیام جمع‌شونده نمایش داده می‌شود.
+
+برای دسترسی دوباره، با همان حساب تلگرام وارد شوید. هنگام قطع اتصال، فهرست ذخیره‌شده و فایل‌های آفلاین قابل استفاده‌اند. برنامه تغییر شبکه را دنبال می‌کند و اتصال را دوباره امتحان می‌کند. در صورت نیاز از تنظیمات اتصال و پروکسی شخصی خودتان استفاده کنید. محدودیت‌های حجم، سرعت و دسترسی تلگرام همچنان برقرارند.</string>
+    <string name="help_title">راهنما</string>
+    <string name="connection_updating">در حال همگام‌سازی با تلگرام…</string>
+    <string name="error_metadata">اطلاعات بازیابی فایل‌ها قابل خواندن نیست. پیام‌های کانال را حذف نکنید و موضوع را گزارش کنید.</string>
 </resources>

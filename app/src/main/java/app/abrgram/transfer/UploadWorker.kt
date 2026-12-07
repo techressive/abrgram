@@ -28,6 +28,8 @@ class UploadWorker(context: Context, params: WorkerParameters): CoroutineWorker(
     }
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val transferId = inputData.getString("id") ?: return@withContext Result.failure()
+        val retryPrefs = applicationContext.getSharedPreferences("transfer-retry", Context.MODE_PRIVATE)
+        if(retryPrefs.getLong(transferId, 0) > System.currentTimeMillis()) return@withContext Result.retry()
         val dao = app.database.cache()
         var row = dao.transfer(transferId) ?: return@withContext Result.failure()
         try {
@@ -55,11 +57,17 @@ class UploadWorker(context: Context, params: WorkerParameters): CoroutineWorker(
             app.repository.commit(Operation(id = row.id, kind = "create", target = node.id, node = node), row.session)
             dao.updateTransfer(row.copy(status = "complete", progress = 100))
             File(row.stagedPath).delete()
+            retryPrefs.edit().remove(transferId).apply()
             Result.success()
         } catch(e: CancellationException) {
             withContext(NonCancellable) { if(dao.transfer(row.id)?.session == row.session) dao.updateTransfer(row.copy(status = "cancelled")) }
             throw e
         } catch(e: Exception) {
+            if(e is TelegramFailure && e.code == 429) {
+                retryPrefs.edit().putLong(transferId, System.currentTimeMillis() + (retryAfterSeconds(e.reason) ?: 60) * 1000).commit()
+                if(dao.transfer(row.id)?.session == row.session) dao.updateTransfer(row.copy(status = "waiting"))
+                return@withContext Result.retry()
+            }
             val retryable = e !is IllegalArgumentException && (e !is TelegramFailure || e.code == 429 || e.code >= 500)
             if(dao.transfer(row.id)?.session == row.session) dao.updateTransfer(row.copy(status = if(retryable && runAttemptCount < 8) "waiting" else "failed"))
             if(retryable && runAttemptCount < 8) Result.retry() else Result.failure()

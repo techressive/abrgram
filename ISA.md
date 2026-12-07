@@ -82,3 +82,28 @@ User steering on 2026-12-07 supersedes the earlier interface-testing request: re
 Decision: only real Telegram authorization is permitted in the current app. API credentials are publisher build configuration; account verification is performed by Telegram. Credentials are never added to tracked source or documentation.
 
 User steering: source-only delivery; stop local APK builds. Preserve credentials only in ignored local.properties. The user will manage repository visibility. Do not commit credentials or alter visibility.
+
+## F4 · Abrgram 0.8
+User request: open-source release; visible name Abrgram; version 0.8; privacy and help explaining direct Telegram storage and no developer access; developer attribution and GitHub/Instagram profile icons; persistent default root folders عکس ها, ویدیو ها, فایل ها; AMOLED-black dark background; investigate connectivity and apparent metadata errors. Source-only delivery remains in effect: no APK packaging.
+
+- [ ] ISC-25 Abrgram has an MIT license and a publicly accessible GitHub repository, with publisher credentials and release outputs excluded.
+- [ ] ISC-26 Android/version UI reads Abrgram 0.8 and About shows توسعه دهنده: حسین امجد Techressive with working profile links.
+- [ ] ISC-27 Persian help/privacy accurately describes no developer backend/analytics, Telegram's access and encryption limits, and recoverable metadata messages.
+- [ ] ISC-28 Default root folders are remotely committed once, recover across devices, and respect existing user folders, renames and deletions.
+- [ ] ISC-29 Dark app background is exactly #000000.
+- [ ] ISC-30 Network changes notify TDLib, offline initialization retries, and warm transfers avoid repeated full channel discovery/history scans.
+- [ ] ISC-31 Metadata integrity, compatibility and history pagination have regression tests; legacy records remain recoverable.
+
+| isc | type | check | threshold | tool | anchors_to |
+| --- | --- | --- | --- | --- | --- |
+| ISC-25 | assert | secret scan/license/visibility | no keys, MIT, public | Git/GitHub | LICENSE |
+| ISC-26 | manual | resource and settings inspection | exact version/attribution, icons and URLs | source review | SettingsScreen |
+| ISC-27 | manual | privacy/help consistency with actual data paths | accurate, no unsupported promises | source review | strings.xml |
+| ISC-28 | assert | default-folder idempotence/collision tests | pass | JUnit | DefaultFolders |
+| ISC-29 | assert | dark color definition | black | source review | Theme.kt |
+| ISC-30 | assert | retry/pagination tests and connection review | pass | JUnit/review | TelegramClient/CloudRepository |
+| ISC-31 | assert | wire/pagination regression tests | pass | JUnit | FilesystemTest |
+
+Decisions: use MIT for the original application; keep third-party notices. Do not delete the user's channel/messages or alter unrelated release outputs. Preserve legacy metadata wire text and checksum validation; explain its role and improve Telegram message formatting without breaking recovery. Account-level live networking tests require an authorized device/account; do not claim those based on source tests alone.
+
+F4 validation: `:app:testDebugUnitTest` passed, 18 tests / 0 failures. Independent auth/sync source review passed after acknowledgement-generation correction. Staged source and all 111 historical blobs contain no supplied API values or common credential patterns. No APK packaged and no live-account/device acceptance claimed. Public visibility is verified separately after upload.

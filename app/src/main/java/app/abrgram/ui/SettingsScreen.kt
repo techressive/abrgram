@@ -12,6 +12,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalUriHandler
+import app.abrgram.BuildConfig
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.*
@@ -24,6 +27,8 @@ import org.drinkless.tdlib.TdApi
     var info by remember { mutableIntStateOf(0) }
     var logout by remember { mutableStateOf(false) }
     var proxy by remember { mutableStateOf(false) }
+    val uriHandler = LocalUriHandler.current
+    fun openProfile(url: String) { runCatching { uriHandler.openUri(url) }.onFailure { vm.message.value = R.string.error_generic } }
     val name by vm.repository.accountName.collectAsStateWithLifecycle()
     val phone by vm.repository.accountPhone.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -44,14 +49,19 @@ import org.drinkless.tdlib.TdApi
         SettingGroup(R.string.connection_settings) { SheetAction(R.string.connection_settings, Icons.Rounded.VpnKey) { proxy = true } }
         SettingGroup(R.string.device_cache) { SheetAction(R.string.clear_cache, Icons.Rounded.CleaningServices) { vm.clearCache() } }
         SettingGroup(R.string.about) {
-            SheetAction(R.string.help, Icons.Rounded.Info) { info = R.string.privacy_text }
+            SheetAction(R.string.help_title, Icons.Rounded.Info) { info = R.string.help_text }
+            SheetAction(R.string.privacy, Icons.Rounded.Info) { info = R.string.privacy_text }
             SheetAction(R.string.licenses, Icons.Rounded.Code) { info = R.string.licenses_text }
-            Text(stringResource(R.string.version), Modifier.padding(20.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.developer_credit), Modifier.padding(horizontal = 20.dp, vertical = 12.dp), style = MaterialTheme.typography.bodyMedium)
+            ListItem(headlineContent = { Text(stringResource(R.string.github_profile)) }, leadingContent = { Icon(painterResource(R.drawable.ic_github), null, Modifier.size(24.dp)) }, modifier = Modifier.clickable { openProfile("https://github.com/techressive") })
+            ListItem(headlineContent = { Text(stringResource(R.string.instagram_profile)) }, leadingContent = { Icon(painterResource(R.drawable.ic_instagram), null, Modifier.size(24.dp)) }, modifier = Modifier.clickable { openProfile("https://www.instagram.com/techressive/") })
+            SheetAction(R.string.source_code, Icons.Rounded.Code) { openProfile("https://github.com/techressive/abrgram") }
+            Text(stringResource(R.string.version, digits(BuildConfig.VERSION_NAME, prefs.persianNumbers)), Modifier.padding(20.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Surface(shape = RoundedCornerShape(18.dp)) { SheetAction(R.string.logout, Icons.AutoMirrored.Rounded.Logout, true) { logout = true } }
         Spacer(Modifier.height(16.dp))
     }
-    if(info != 0) InfoDialog(if(info == R.string.licenses_text) R.string.licenses else R.string.privacy, info) { info = 0 }
+    if(info != 0) InfoDialog(when(info) { R.string.licenses_text -> R.string.licenses; R.string.help_text -> R.string.help_title; else -> R.string.privacy }, info) { info = 0 }
     if(logout) AlertDialog(onDismissRequest = { logout = false }, title = { Text(stringResource(R.string.logout)) }, text = { Text(stringResource(R.string.logout_confirm)) }, confirmButton = { TextButton(onClick = { vm.logout(); logout = false }) { Text(stringResource(R.string.logout), color = MaterialTheme.colorScheme.error) } }, dismissButton = { TextButton(onClick = { logout = false }) { Text(stringResource(R.string.cancel)) } })
     if(proxy) ProxyDialog(vm) { proxy = false }
 }

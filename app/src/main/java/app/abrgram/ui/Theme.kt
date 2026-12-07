@@ -13,7 +13,7 @@ import app.abrgram.R
 
 val Blue = Color(0xFF3978F6)
 private val Light = lightColorScheme(primary = Blue, onPrimary = Color.White, primaryContainer = Color(0xFFEDF3FF), onPrimaryContainer = Color(0xFF245BC1), background = Color(0xFFF7F8FC), surface = Color.White, onSurface = Color(0xFF1B2430), onSurfaceVariant = Color(0xFF667184), surfaceVariant = Color(0xFFF0F2F7), outlineVariant = Color(0xFFE9EDF4))
-private val Dark = darkColorScheme(primary = Color(0xFF6C9AFF), onPrimary = Color(0xFF102650), primaryContainer = Color(0xFF233552), onPrimaryContainer = Color(0xFFBED2FF), background = Color(0xFF101318), surface = Color(0xFF1B2028), onSurface = Color(0xFFF4F6FA), onSurfaceVariant = Color(0xFFADB7C7), surfaceVariant = Color(0xFF272E39), outlineVariant = Color(0xFF323B49))
+private val Dark = darkColorScheme(primary = Color(0xFF6C9AFF), onPrimary = Color(0xFF102650), primaryContainer = Color(0xFF233552), onPrimaryContainer = Color(0xFFBED2FF), background = Color.Black, surface = Color(0xFF1B2028), onSurface = Color(0xFFF4F6FA), onSurfaceVariant = Color(0xFFADB7C7), surfaceVariant = Color(0xFF272E39), outlineVariant = Color(0xFF323B49))
 @Composable fun AbrgramTheme(mode: String, content: @Composable () -> Unit) {
     val base = Typography(); val font = FontFamily(Font(R.font.vazirmatn))
     val typography = Typography(

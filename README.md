@@ -1,6 +1,8 @@
-# Abrgram · ابرگرام
+# Abrgram
 
-Proprietary application. The GitHub repository is private; original source and assets are all rights reserved. Third-party components retain their own licenses.
+Open-source Persian Android cloud file manager, version **0.8**, licensed under [MIT](LICENSE). Third-party components retain their own licenses.
+
+Developed by حسین امجد (Techressive): [GitHub](https://github.com/techressive) · [Instagram](https://www.instagram.com/techressive/).
 
 A native Persian Android file manager backed directly by a personal Telegram account. Kotlin, Jetpack Compose, Material 3 and TDLib; no application server or bot required.
 
@@ -74,3 +76,18 @@ Android Studio's Generate Signed Bundle / APK flow can also supply a signing con
 ## Sources and licenses
 
 The application implementation is original. Reference-project availability, maintenance signals, licensing and design findings are documented in [docs/RESEARCH.md](docs/RESEARCH.md). No code was copied from their application implementations. Selected Apache-licensed AndroidX icon sources retain their original headers; see [docs/MATERIAL_ICONS.md](docs/MATERIAL_ICONS.md). Vazirmatn's SIL OFL is included. TDLib and its community Android AAR use BSL-1.0; see [docs/THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md).
+
+## Version 0.8
+
+- Root folders «عکس ها», «ویدیو ها» and «فایل ها» are created remotely during setup. Existing files are not moved; existing names and renamed/trashed default folders are respected.
+- AMOLED black dark background, developer profile icons, Persian Help and Privacy, and the Abrgram app name.
+- TDLib receives Android network changes; initialization retries transient failures. Warm sync reads new history rather than rediscovering every channel or replaying unchanged metadata. Edits/deletions and explicit Refresh trigger a complete rescan.
+- Pending/failed messages cannot enter the filesystem journal. Uploads require confirmed metadata, and rate-limited transfers respect Telegram's retry delay.
+
+## Privacy and metadata
+
+Abrgram has no developer backend, advertising or analytics. Files and metadata move directly between the device and Telegram, and local caches/session files remain on the device. Developers do not receive your account credentials or files through the app. Telegram processes cloud data under its own policies; this is not end-to-end encrypted storage. Sharing files with another app or voluntarily sending a report discloses the selected information to that recipient.
+
+`ABRGRAM_EVENT_V1` messages are checksummed recovery records, not error reports. Keep them and the storage channel: removing them can remove folder/file references. New records show their JSON as a collapsible quotation in Telegram while preserving the original wire format. Keep independent backups of important files.
+
+Version 0.8 validation uses unit tests and source review. No live-account connectivity or multi-device recovery test is claimed; build and device checks remain necessary before a stable release.

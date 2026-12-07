@@ -5,6 +5,8 @@ import app.abrgram.BuildConfig
 import app.abrgram.data.latinDigits
 import app.abrgram.data.normalizedPhone
 import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.Channel
+import app.abrgram.data.Envelope
 import kotlinx.coroutines.flow.*
 import org.drinkless.tdlib.Client
 import org.drinkless.tdlib.TdApi
@@ -16,25 +18,51 @@ class TelegramFailure(val code: Int, val reason: String): Exception("Telegram re
 class TelegramClient(private val context: Context, private val scope: CoroutineScope) {
     val authorization = MutableStateFlow("starting")
     val connection = MutableStateFlow(false)
+    val connectionStatus = MutableStateFlow("connecting")
     val authDetails = MutableStateFlow("")
-    val changed = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val changed = MutableSharedFlow<Long>(extraBufferCapacity = 16)
+    @Volatile var onHistoryInvalidated: ((Long) -> Unit)? = null
     val ready = MutableStateFlow(false)
     private val sent = ConcurrentHashMap<Long, CompletableDeferred<TdApi.Message>>()
-    private var client: Client? = null
-    init { start() }
+    private val generation = java.util.concurrent.atomic.AtomicLong()
+    private val clients = MutableStateFlow<Client?>(null)
+    private var client: Client?
+        get() = clients.value
+        set(value) { clients.value = value }
+    private val authUpdates = Channel<TdApi.AuthorizationState>(Channel.UNLIMITED)
+    private val networks = NetworkMonitor(context) { type -> client?.send(TdApi.SetNetworkType(type), {}) }
+    init {
+        scope.launch { for(state in authUpdates) handleAuth(state) }
+        start()
+    }
     private fun start() {
         if(BuildConfig.TELEGRAM_API_ID <= 0 || BuildConfig.TELEGRAM_API_HASH.isBlank()) authorization.value = "unconfigured"
         else try {
             Client.execute(TdApi.SetLogVerbosityLevel(0))
             client = Client.create({ update ->
                 when(update) {
-                    is TdApi.UpdateAuthorizationState -> scope.launch { handleAuth(update.authorizationState) }
-                    is TdApi.UpdateConnectionState -> connection.value = update.state is TdApi.ConnectionStateReady
+                    is TdApi.UpdateAuthorizationState -> authUpdates.trySend(update.authorizationState)
+                    is TdApi.UpdateConnectionState -> {
+                        connection.value = update.state is TdApi.ConnectionStateReady
+                        connectionStatus.value = when(update.state) {
+                            is TdApi.ConnectionStateReady -> "ready"
+                            is TdApi.ConnectionStateWaitingForNetwork -> "offline"
+                            is TdApi.ConnectionStateUpdating -> "updating"
+                            else -> "connecting"
+                        }
+                    }
                     is TdApi.UpdateMessageSendSucceeded -> sent.getOrPut(update.oldMessageId) { CompletableDeferred() }.complete(update.message)
                     is TdApi.UpdateMessageSendFailed -> sent.getOrPut(update.oldMessageId) { CompletableDeferred() }.completeExceptionally(TelegramFailure(update.error.code, update.error.message))
-                    is TdApi.UpdateNewMessage -> changed.tryEmit(Unit)
+                    is TdApi.UpdateNewMessage -> changed.tryEmit(update.message.chatId)
+                    is TdApi.UpdateMessageContent -> if(update.newContent is TdApi.MessageText) {
+                        onHistoryInvalidated?.invoke(update.chatId); changed.tryEmit(update.chatId)
+                    }
+                    is TdApi.UpdateDeleteMessages -> if(update.isPermanent && !update.fromCache) {
+                        onHistoryInvalidated?.invoke(update.chatId); changed.tryEmit(update.chatId)
+                    }
                 }
             }, { authorization.value = "failed" }, { authorization.value = "failed" })
+            networks.refresh(force = true)
         } catch (_: Throwable) { authorization.value = "failed" }
     }
     private suspend fun handleAuth(state: TdApi.AuthorizationState) {
@@ -57,7 +85,10 @@ class TelegramClient(private val context: Context, private val scope: CoroutineS
             is TdApi.AuthorizationStateWaitEmailAddress -> authorization.value = "email"
             is TdApi.AuthorizationStateWaitEmailCode -> authorization.value = "emailCode"
             is TdApi.AuthorizationStateReady -> authorization.value = "ready"
-            is TdApi.AuthorizationStateClosed -> { client = null; authorization.value = "starting"; scope.launch { delay(300); start() } }
+            is TdApi.AuthorizationStateClosed -> {
+                generation.incrementAndGet()
+                sent.values.forEach { it.completeExceptionally(TelegramFailure(503, "client closed")) }; sent.clear()
+                connection.value = false; client = null; authorization.value = "starting"; scope.launch { delay(300); start() } }
             is TdApi.AuthorizationStateLoggingOut, is TdApi.AuthorizationStateClosing -> authorization.value = "starting"
             else -> authorization.value = "unsupported"
         }
@@ -76,10 +107,9 @@ class TelegramClient(private val context: Context, private val scope: CoroutineS
     private suspend fun <T> timeout(ms: Long, block: suspend () -> T): T {
         return try { withTimeout(ms) { block() } } catch(e: TimeoutCancellationException) { currentCoroutineContext().ensureActive(); throw TelegramFailure(503, "timeout") }
     }
-    suspend fun <T: TdApi.Object> request(function: TdApi.Function<T>): T = timeout(120_000) {
+    suspend fun <T: TdApi.Object> request(function: TdApi.Function<T>, timeoutMillis: Long = 120_000): T = timeout(timeoutMillis) {
+        val active = clients.filterNotNull().first()
         suspendCancellableCoroutine { continuation ->
-            val active = client
-            if(active == null) { continuation.resumeWithException(IllegalStateException("telegram unavailable")); return@suspendCancellableCoroutine }
             active.send(function, { result ->
                 if(continuation.isActive) {
                     if(result is TdApi.Error) continuation.resumeWithException(TelegramFailure(result.code, result.message))
@@ -90,15 +120,25 @@ class TelegramClient(private val context: Context, private val scope: CoroutineS
     }
     /** A SendMessage response can still be pending; await the server acknowledgement before returning. */
     suspend fun sendConfirmed(chat: Long, content: TdApi.InputMessageContent): TdApi.Message {
+        val sendingGeneration = generation.get()
         val initial = request(TdApi.SendMessage().apply {
             chatId = chat; inputMessageContent = content
             options = TdApi.MessageSendOptions().apply { disableNotification = true; fromBackground = true }
         })
         if(initial.sendingState == null) return initial
         val completion = sent.getOrPut(initial.id) { CompletableDeferred() }
+        if(generation.get() != sendingGeneration) completion.completeExceptionally(TelegramFailure(503, "client closed"))
         return try { timeout(30 * 60_000L) { completion.await() } } finally { sent.remove(initial.id) }
     }
-    suspend fun text(chat: Long, text: String) = sendConfirmed(chat, TdApi.InputMessageText(TdApi.FormattedText(text, emptyArray()), null, false))
+    suspend fun reconnect() {
+        networks.refresh(force = true)
+        if(client != null) authUpdates.send(request(TdApi.GetAuthorizationState()))
+    }
+    suspend fun text(chat: Long, text: String): TdApi.Message {
+        // Formatting changes only presentation. The legacy wire bytes remain identical.
+        val entities = if(text.startsWith(Envelope.PREFIX)) arrayOf(TdApi.TextEntity(Envelope.PREFIX.length, text.length - Envelope.PREFIX.length, TdApi.TextEntityTypeExpandableBlockQuote())) else emptyArray()
+        return sendConfirmed(chat, TdApi.InputMessageText(TdApi.FormattedText(text, entities), null, false))
+    }
     suspend fun document(chat: Long, path: String, caption: String) = sendConfirmed(chat,
         TdApi.InputMessageDocument(TdApi.InputDocument(TdApi.InputFileLocal(path), null, true), TdApi.FormattedText(caption, emptyArray())))
 }

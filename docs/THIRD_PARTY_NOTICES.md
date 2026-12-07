@@ -6,6 +6,7 @@
 - AndroidX / Jetpack Compose / Material icons / Room / DataStore / WorkManager / Media3: Copyright The Android Open Source Project, Apache License 2.0. Selected icon source headers are preserved.
 - Kotlin and kotlinx libraries: JetBrains and contributors, Apache License 2.0.
 - Coil: Colin White and contributors, Apache License 2.0.
+- GitHub and Instagram profile icons: [Simple Icons](https://github.com/simple-icons/simple-icons), CC0 1.0; full text in [Simple-Icons-LICENSE.md](Simple-Icons-LICENSE.md). Source paths: `icons/github.svg` and `icons/instagram.svg`, converted to Android vector paths. Brand marks remain subject to their owners’ trademark rights.
 - JUnit: Eclipse Public License 1.0; test-only dependency, not included in production APK.
 
 Dependency notices provided inside their artifacts remain intact. Full Apache and Boost license texts are supplied beside this file. The four reference cloud-drive applications contribute no shipped code.

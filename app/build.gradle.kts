@@ -15,8 +15,8 @@ android {
         applicationId = "app.abrgram"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 8
+        versionName = "0.8"
         buildConfigField("int", "TELEGRAM_API_ID", setting("TELEGRAM_API_ID").toIntOrNull()?.toString() ?: "0")
         buildConfigField("String", "TELEGRAM_API_HASH", "\"${setting("TELEGRAM_API_HASH").replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }

@@ -11,9 +11,10 @@ import kotlinx.serialization.encodeToString
 import org.drinkless.tdlib.TdApi
 import java.io.File
 import java.security.MessageDigest
+import java.util.concurrent.atomic.AtomicLong
 
 class CloudRepository(val context: Context, val telegram: TelegramClient, val dao: CacheDao) {
-    companion object { const val MARKER = "Abrgram personal storage · filesystem v1"; const val TITLE = "فضای ابرگرام" }
+    companion object { const val MARKER = "Abrgram personal storage · filesystem v1"; const val TITLE = "فضای Abrgram" }
     val nodes = dao.observeNodes().map { rows -> rows.map { Wire.decodeFromString<Node>(it.json) } }
     val syncing = MutableStateFlow(false)
     val accountName = MutableStateFlow("")
@@ -21,23 +22,62 @@ class CloudRepository(val context: Context, val telegram: TelegramClient, val da
     val conflicts = MutableStateFlow(0)
     private val lock = Mutex()
     fun session(): Long = context.getSharedPreferences("identity", Context.MODE_PRIVATE).getLong("session", 0)
-    private var chatId: Long = 0
+    @Volatile private var chatId: Long = 0
+    private var initializedUser: Long = 0
+    private var historyUser = 0L
+    private var historyChat = 0L
+    private val invalidations = AtomicLong()
+    private var appliedInvalidation = 0L
+    init { telegram.onHistoryInvalidated = { id -> if(ownsChat(id)) invalidations.incrementAndGet() } }
+    private var latestMessageId: Long = 0
     private var filesystem = Filesystem()
     private var operations = emptyList<Pair<Long, Operation>>()
+    fun ownsChat(id: Long) = chatId != 0L && chatId == id
     suspend fun initialize() = lock.withLock {
         telegram.awaitReady()
         val me = telegram.request(TdApi.GetMe())
+        if(initializedUser == me.id && chatId != 0L) { syncLocked(); return@withLock }
         val identity = context.getSharedPreferences("identity", Context.MODE_PRIVATE)
         val old = identity.getLong("user", 0)
         if(old != 0L && old != me.id) {
-            identity.edit().putLong("session", session() + 1).commit()
+            identity.edit().putLong("session", session() + 1).remove("storage_chat").remove("storage_user").commit()
             dao.deleteNodes(); dao.deleteTransfers(); dao.deleteOffline()
             File(context.filesDir, "offline").deleteRecursively()
         }
         identity.edit().putLong("user", me.id).commit()
         accountName.value = listOf(me.firstName, me.lastName).filter { it.isNotBlank() }.joinToString(" ")
         accountPhone.value = "+" + me.phoneNumber
-        // Inspect only owned private channels, in both lists, by a stable marker; titles may change.
+        val cached = if(identity.getLong("storage_user", 0) == me.id) identity.getLong("storage_chat", 0) else 0
+        chatId = if(cached != 0L && isStorage(cached)) cached else discoverStorage()
+        identity.edit().putLong("storage_user", me.id).putLong("storage_chat", chatId).commit()
+        if(historyUser != me.id || historyChat != chatId) {
+            operations = emptyList(); latestMessageId = 0; historyUser = me.id; historyChat = chatId
+        }
+        syncLocked()
+        // Canonical IDs make simultaneous setup on multiple devices idempotent.
+        for(candidate in DefaultFolders.pending(filesystem.nodes)) {
+            syncLocked()
+            if(DefaultFolders.pending(filesystem.nodes).any { it.id == candidate.id }) {
+                try { commitLocked(candidate) }
+                catch(e: IllegalArgumentException) {
+                    val name = candidate.node!!.name
+                    if(filesystem.nodes.none { it.folder && it.parent == null && !it.trashed && DefaultFolders.sameName(it.name, name) }) throw e
+                }
+            }
+        }
+        initializedUser = me.id
+    }
+    private suspend fun isStorage(id: Long): Boolean {
+        try {
+            val chat = telegram.request(TdApi.GetChat(id))
+            val type = chat.type as? TdApi.ChatTypeSupergroup ?: return false
+            if(!type.isChannel) return false
+            val group = telegram.request(TdApi.GetSupergroup(type.supergroupId))
+            if(group.status !is TdApi.ChatMemberStatusCreator || group.usernames?.activeUsernames?.isNotEmpty() == true) return false
+            return telegram.request(TdApi.GetSupergroupFullInfo(type.supergroupId)).description == MARKER
+        } catch(e: TelegramFailure) { if(e.code == 400 || e.code == 404) return false else throw e }
+    }
+    private suspend fun discoverStorage(): Long {
         val ids = mutableSetOf<Long>()
         for(list in listOf(TdApi.ChatListMain(), TdApi.ChatListArchive())) {
             while(true) {
@@ -47,57 +87,67 @@ class CloudRepository(val context: Context, val telegram: TelegramClient, val da
             ids += telegram.request(TdApi.GetChats(list, Int.MAX_VALUE)).chatIds.toList()
         }
         val matches = mutableListOf<Long>()
-        for(id in ids) {
-            val chat = telegram.request(TdApi.GetChat(id))
-            val type = chat.type as? TdApi.ChatTypeSupergroup ?: continue
-            if(!type.isChannel) continue
-            val group = telegram.request(TdApi.GetSupergroup(type.supergroupId))
-            if(group.status !is TdApi.ChatMemberStatusCreator || group.usernames?.activeUsernames?.isNotEmpty() == true) continue
-            val info = telegram.request(TdApi.GetSupergroupFullInfo(type.supergroupId))
-            if(info.description == MARKER) matches += id
-        }
+        for(id in ids) if(isStorage(id)) matches += id
         require(matches.size <= 1) { "multiple storage channels" }
-        chatId = matches.singleOrNull() ?: telegram.request(TdApi.CreateNewSupergroupChat().apply {
+        return matches.singleOrNull() ?: telegram.request(TdApi.CreateNewSupergroupChat().apply {
             title = TITLE; isChannel = true; description = MARKER; messageAutoDeleteTime = 0
         }).id
-        syncLocked()
     }
     suspend fun enqueueTransfer(row: Transfer) = lock.withLock { check(row.session == session()); dao.saveTransfer(row) }
-    suspend fun sync() = lock.withLock { check(chatId != 0L); syncLocked() }
-    private suspend fun syncLocked() {
+    suspend fun sync(force: Boolean = false) = lock.withLock { check(chatId != 0L); syncLocked(force) }
+    private suspend fun syncLocked(force: Boolean = false) {
         syncing.value = true
         try {
-            val events = mutableListOf<Pair<Long, Operation>>()
+            val generation = invalidations.get()
+            val full = force || latestMessageId == 0L || generation != appliedInvalidation
+            val watermark = if(full) 0L else latestMessageId
+            val added = mutableListOf<Pair<Long, Operation>>()
             var from = 0L
-            val visited = mutableSetOf<Long>()
+            var newest = watermark
             while(true) {
                 val page = telegram.request(TdApi.GetChatHistory(chatId, from, 0, 100, false)).messages
                 if(page.isEmpty()) break
+                newest = maxOf(newest, page.filter { confirmedHistoryMessage(it.id, it.sendingState != null) }.maxOfOrNull { it.id } ?: 0L)
                 for(message in page) {
-                    if(!visited.add(message.id)) continue
+                    if(!confirmedHistoryMessage(message.id, message.sendingState != null) || message.id <= watermark) continue
                     val text = (message.content as? TdApi.MessageText)?.text?.text ?: continue
-                    if(text.startsWith(Envelope.PREFIX)) events += message.id to Envelope.decode(text)
+                    if(text.startsWith(Envelope.PREFIX)) {
+                        val operation = try { Envelope.decode(text) } catch(e: Exception) { throw MetadataIntegrityException() }
+                        added += message.id to operation
+                    }
                 }
-                val next = page.last().id
-                if(next == from) break
+                val oldest = page.minOf { it.id }
+                if(oldest <= watermark) break
+                val next = olderHistoryCursor(oldest) ?: break
+                if(from != 0L && next >= from) break
                 from = next
             }
+            if(!full && added.isEmpty()) { latestMessageId = newest; return }
+            val events = ((if(full) emptyList() else operations) + added).distinctBy { it.first }
             val (fs, rejected) = Filesystem.replay(events)
-            filesystem = fs; operations = events; conflicts.value = rejected
+            // Publish only after a complete, validated scan. Failures retain the previous cache/cursor.
             dao.replaceNodes(fs.nodes.map { CachedNode(it.id, Wire.encodeToString(it)) })
+            filesystem = fs; operations = events; latestMessageId = newest; conflicts.value = rejected; appliedInvalidation = generation
         } finally { syncing.value = false }
     }
     suspend fun commit(op: Operation, expectedSession: Long = session()) = lock.withLock {
         check(expectedSession == session()) { "session changed" }
         syncLocked()
-        if(operations.any { it.second.id == op.id }) { check(filesystem.accepted(op.id)) { "metadata conflict" }; return@withLock }
+        commitLocked(op)
+    }
+    private suspend fun commitLocked(op: Operation) {
+        if(operations.any { it.second.id == op.id }) { check(filesystem.accepted(op.id)) { "metadata conflict" }; return }
         val trial = Filesystem.replay(operations).first
         trial.apply(op)
         val text = Envelope.encode(op)
         require(text.toByteArray().size <= 3500) { "metadata too large" }
         val confirmed = telegram.text(chatId, text)
-        // Re-fetch server order: another device may have committed between validation and acknowledgement.
-        syncLocked()
+        repeat(3) { attempt ->
+            syncLocked()
+            if(operations.any { it.first == confirmed.id }) return@repeat
+            delay(250L shl attempt)
+        }
+        if(operations.none { it.first == confirmed.id }) throw TelegramFailure(503, "history pending")
         check(filesystem.accepted(op.id)) { "metadata conflict" }
     }
 
@@ -115,7 +165,7 @@ class CloudRepository(val context: Context, val telegram: TelegramClient, val da
         dao.offline(node.id)?.let { cached -> File(cached.path).takeIf { it.isFile }?.let { return it } }
         val message = telegram.request(TdApi.GetMessage(chatId, node.messageId))
         val document = (message.content as? TdApi.MessageDocument)?.document ?: error("missing file")
-        val remote = telegram.request(TdApi.DownloadFile(document.document.id, 16, 0, 0, true))
+        val remote = telegram.request(TdApi.DownloadFile(document.document.id, 16, 0, 0, true), timeoutMillis = 30 * 60_000L)
         check(remote.local.isDownloadingCompleted) { "download incomplete" }
         val file = File(remote.local.path)
         check(node.checksum.isNotBlank() && hashFile(file) == node.checksum) { "integrity" }
@@ -142,7 +192,7 @@ class CloudRepository(val context: Context, val telegram: TelegramClient, val da
         File(context.filesDir, "uploads").deleteRecursively()
         File(context.filesDir, "imports").deleteRecursively()
         File(context.cacheDir, "shared").deleteRecursively()
-        chatId = 0; filesystem = Filesystem(); operations = emptyList()
+        chatId = 0; initializedUser = 0; historyUser = 0; historyChat = 0; latestMessageId = 0; filesystem = Filesystem(); operations = emptyList()
     }
 }
 fun hashFile(file: File): String {

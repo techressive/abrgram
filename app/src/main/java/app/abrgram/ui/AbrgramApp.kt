@@ -124,6 +124,7 @@ import java.util.Locale
 @Composable private fun CloudShell(vm: MainViewModel, prefs: Preferences, snackbar: SnackbarHostState) {
     val all by vm.nodes.collectAsStateWithLifecycle()
     val connected by vm.connected.collectAsStateWithLifecycle()
+    val connectionStatus by vm.connectionStatus.collectAsStateWithLifecycle()
     val syncing by vm.repository.syncing.collectAsStateWithLifecycle()
     val conflicts by vm.repository.conflicts.collectAsStateWithLifecycle()
     val transfers by vm.transfers.collectAsStateWithLifecycle()
@@ -214,7 +215,7 @@ import java.util.Locale
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-                if(!connected) AssistChip(onClick = vm::refresh, label = { Text(stringResource(R.string.offline_banner), style = MaterialTheme.typography.bodySmall) }, leadingIcon = { Icon(Icons.Rounded.CloudOff, null, Modifier.size(18.dp)) }, modifier = Modifier.padding(horizontal = 20.dp))
+                if(!connected) AssistChip(onClick = vm::refresh, label = { Text(stringResource(when(connectionStatus) { "offline" -> R.string.offline_banner; "updating" -> R.string.connection_updating; else -> R.string.connecting }), style = MaterialTheme.typography.bodySmall) }, leadingIcon = { Icon(Icons.Rounded.CloudOff, null, Modifier.size(18.dp)) }, modifier = Modifier.padding(horizontal = 20.dp))
             if(syncing) LinearProgressIndicator(Modifier.fillMaxWidth())
             if(conflicts > 0) Text(stringResource(R.string.conflict_notice), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             val active = transfers.count { it.status != "complete" }
