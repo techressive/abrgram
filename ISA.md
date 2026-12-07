@@ -63,10 +63,10 @@ The user explicitly requires the phone-and-code experience from senapati484/tele
 ## F2 · Private repository and interface demo
 User request 2026-12-07: add this project to repository abrgram, keep it closed source, and provide a test version accepting arbitrary phone numbers and activation codes to inspect the interface before API registration.
 
-- [ ] ISC-15 The remote techressive/abrgram repository is private before project content is uploaded.
+- [x] ISC-15 The remote techressive/abrgram repository is private before project content is uploaded.
 - [ ] ISC-16 The project source and required assets are committed remotely; local credentials, build output and tool caches are excluded.
 - [ ] ISC-17 A separate demo APK accepts arbitrary nonempty phone and code input and opens the existing app interface without Telegram credentials.
-- [ ] ISC-18 Demo data, login bypass and local sample generation are absent from debug/release production source sets.
+- [x] ISC-18 Demo data, login bypass and local sample generation are absent from debug/release production source sets.
 - [ ] ISC-19 Demo browsing, search, create/rename/move/favorites/trash and local import/export are usable without network access, with a persistent Persian demo label.
 - [ ] ISC-20 A demo APK is built, installed and exercised on Android; the normal debug build and existing tests continue to pass.
 
