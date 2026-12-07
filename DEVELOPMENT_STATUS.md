@@ -1,0 +1,44 @@
+# Abrgram development status
+
+Updated 2026-12-07. This is an initial implementation, not an accepted production release.
+
+## Verification
+
+- Android debug APK compilation: passed for the final source (`:app:assembleDebug`, BUILD SUCCESSFUL).
+- Filesystem JVM tests: 13 passed, 0 failures, 0 errors. Covers Persian normalization, digit conversion, metadata checksums/tampering, replay ordering, empty/nested folders, duplicate operations/names, cycle prevention, moves/copies retaining original content, trash/restore, hidden-parent rejection safe filenames and Persian/international phone-number normalization.
+- Independent source review: completed; issues found in acknowledgement handling, recovery discovery, timeouts, session isolation, durable imports and preview IO were addressed. Live-account validation remains necessary.
+- Android lint: passed (`:app:lintDebug`, BUILD SUCCESSFUL), with non-blocking warnings about newer dependency versions, deliberate synchronous session persistence and unused resources.
+- Emulator: installed and cold-launched on Android 15, Persian welcome and unavailable-configuration screen captured in `docs/screenshots/`. The welcome action was exercised. No Abrgram crash was logged. The low-memory emulator first boot produced an Android System UI wait dialog, which was dismissed; performance acceptance remains pending.
+- Real Telegram authentication, uploads/downloads, reinstall and two-device recovery: **not tested**. Abrgram's publisher Telegram application is not registered yet, as confirmed by the user.
+- Physical Android 8+/low-memory, large-file, interruption and low-disk testing: pending.
+
+## Login requirement
+
+The user confirmed the login must match senapati484/teledrive: phone number, verification code, optional two-step password and other verification Telegram requires. No end-user API registration/configuration is allowed. Source inspection confirms TeleDrive bundles application-level credentials. Abrgram follows that model with one publisher-owned credential pair. Credentials are absent in this workspace. Debug builds explain the unavailable connection in Persian; release builds refuse missing publisher credentials. No other application's published API identity was copied.
+
+## Present in source
+
+Native Android Studio project; Persian RTL Material 3 interface and Vazirmatn; original vector app icon; welcome and TDLib auth states; Keystore-protected session encryption key; dedicated channel discovery and initialization; checksum-protected immutable remote metadata events; Room browsing cache; home and file explorer; nested folders; SAF upload/file/tree pickers; WorkManager queue/checkpoints; confirmed remote publication; verified download/export; rename/move/copy; favorites; trash/restore; search/sort; list/grid; image/text/PDF/media previews; offline save; native sharing; themes and number preference; proxy links; signing configuration and build documentation.
+
+## Remaining before the full supplied brief is accepted
+
+- Register/configure Abrgram's publisher Telegram application and verify real phone/code/2FA/email flows. Verify code delivery and rate-limit messages on the actual account/DC.
+- Execute the entire supplied real-device acceptance matrix with an authorized test account, including reinstall and two devices.
+- Optimize history synchronization with incremental replay/checkpoints and indexed queries for very large drives; current implementation rescans the dedicated channel.
+- Add a first-initialization race/duplicate-channel recovery picker and richer conflict-resolution UI. A later concurrent duplicate create is rejected, never reported as a successful upload; its physical content may remain orphaned.
+- Permanent deletion, empty trash and safe remote garbage collection; currently trash is recoverable and physical content is retained.
+- Background/resumable download queue, complete per-byte transfer progress, folder/bulk downloads and bulk share. Upload queue is persistent; downloads currently run while the app is active through TDLib/SAF.
+- Automatic photo/video backup, biometric app lock and device-level privacy shielding.
+- Remote image/video thumbnails, image-to-image swiping, PDF zoom, true media streaming and background audio service. Current media playback follows a verified download.
+- Offline-copy removal UI, richer cache management, recent-open history/clear activity, undo snackbars, photo/profile loading and pull-to-refresh gestures.
+- Complete country selector and additional Telegram auth cases beyond phone/code/password/email; never bypass Telegram-required verification.
+- Preserve unusual source MIME types across share imports lacking filename extensions, and complete import-grant/device-restart tests.
+- Native TDLib binary provenance, 16 KB memory-page compatibility and signed release APK/AAB verification before store distribution.
+
+Do not trust the application as the only copy of important data yet. This status describes the verification boundary, not a claim that the full 41-section specification has passed.
+
+## Private repository and isolated demo (2026-12-07)
+
+Repository `techressive/abrgram` was made private and verified before source upload. Original application code is proprietary; third-party notices remain.
+
+A separate demo build accepts arbitrary nonempty phone/code text, uses a local event journal and locally generated sample content, and has no INTERNET permission. Its Android app ID and data directory are separate from the real app. Demo-only source does not participate in debug/release builds. Demo/normal compilation, automated login/isolation tests, native interaction checks and remote source upload are being verified in this run.

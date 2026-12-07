@@ -1,0 +1,124 @@
+package app.abrgram.ui
+
+import android.app.Application
+import android.content.Intent
+import android.net.Uri
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.documentfile.provider.DocumentFile
+import app.abrgram.*
+import app.abrgram.data.*
+import app.abrgram.telegram.TelegramFailure
+import app.abrgram.transfer.UploadWorker
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
+import java.io.File
+
+class MainViewModel(application: Application): AndroidViewModel(application) {
+    val app = application as AbrgramApplication
+    val repository = app.repository
+    val auth = app.authentication.authorization
+    val connected = app.authentication.connection
+    val preferences = app.settings.flow.stateIn(viewModelScope, SharingStarted.Eagerly, Preferences())
+    val nodes = repository.nodes.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val transfers = app.database.cache().observeTransfers().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val offline = app.database.cache().observeOffline().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val message = MutableStateFlow<Int?>(null)
+    val busy = MutableStateFlow(false)
+    val initialized = MutableStateFlow(false)
+    init {
+        viewModelScope.launch {
+            auth.collectLatest { if(it == "ready") {
+                try { repository.initialize(); initialized.value = true }
+                catch(e: Exception) { if(e is CancellationException) throw e; message.value = R.string.error_generic }
+            } else initialized.value = false }
+        }
+        viewModelScope.launch {
+            while(isActive) { delay(30_000); if(initialized.value && connected.value) runCatching { repository.sync() } }
+        }
+    }
+    fun perform(block: suspend () -> Unit) { val generation = repository.session(); viewModelScope.launch {
+        busy.value = true
+        try { withContext(Dispatchers.IO) { check(generation == repository.session()); block() } }
+        catch(e: CancellationException) { throw e }
+        catch(e: Exception) { message.value = when {
+            e is TelegramFailure && e.reason.contains("PHONE_NUMBER_INVALID") -> R.string.error_phone
+            e is TelegramFailure && e.reason.contains("PHONE_CODE_INVALID") -> R.string.error_code
+            e is TelegramFailure && e.reason.contains("PHONE_CODE_EXPIRED") -> R.string.error_code_expired
+            e is TelegramFailure && e.reason.contains("PASSWORD_HASH_INVALID") -> R.string.error_password
+            e is TelegramFailure && e.code == 429 -> R.string.error_rate
+            e is IllegalArgumentException && e.message == "phone" -> R.string.error_phone
+            e is IllegalArgumentException -> R.string.error_duplicate
+            else -> R.string.error_generic
+        } }
+        finally { busy.value = false }
+    } }
+    fun login(input: String) = perform { app.authentication.authenticate(input) }
+    fun refresh() = perform { if(initialized.value) repository.sync() else { repository.initialize(); initialized.value = true } }
+    fun createFolder(name: String, parent: String?, generation: Long = repository.session()) = perform {
+        val node = Node(name = name.trim(), parent = parent, folder = true)
+        repository.commit(Operation(kind = "create", target = node.id, node = node), generation)
+    }
+    fun rename(node: Node, name: String, generation: Long = repository.session()) = perform { repository.commit(Operation(kind = "rename", target = node.id, text = name.trim()), generation) }
+    fun favorite(node: Node, generation: Long = repository.session()) = perform { repository.commit(Operation(kind = "favorite", target = node.id, flag = !node.favorite), generation) }
+    fun trash(items: List<Node>, generation: Long = repository.session()) = perform { items.forEach { repository.commit(Operation(kind = "trash", target = it.id), generation) }; message.value = R.string.trashed }
+    fun restore(node: Node, generation: Long = repository.session()) = perform {
+        val parent = nodes.value.firstOrNull { it.id == node.parent }?.takeUnless { hidden(it, nodes.value) }?.id
+        repository.commit(Operation(kind = "restore", target = node.id, parent = parent), generation)
+    }
+    fun move(items: List<Node>, parent: String?, copy: Boolean, generation: Long = repository.session()) = perform {
+        val source = nodes.value
+        suspend fun copyNode(node: Node, destination: String?) {
+            val clone = node.copy(id = java.util.UUID.randomUUID().toString(), parent = destination, favorite = false, modified = System.currentTimeMillis())
+            repository.commit(Operation(kind = "create", target = clone.id, node = clone), generation)
+            if(node.folder) source.filter { it.parent == node.id && !hidden(it, source) }.forEach { copyNode(it, clone.id) }
+        }
+        items.forEach { item ->
+            // Copying into descendants is rejected before recursion, same as moving.
+            var cursor = parent
+            while(cursor != null) { require(cursor != item.id); cursor = source.firstOrNull { it.id == cursor }?.parent }
+            if(copy) copyNode(item, parent) else repository.commit(Operation(kind = "move", target = item.id, parent = parent), generation)
+        }
+    }
+    fun upload(uris: List<Uri>, parent: String?, generation: Long = repository.session()) = perform {
+        uris.forEach { uri ->
+            try { app.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: SecurityException) { }
+            if(BuildConfig.INTERFACE_DEMO) repository.importLocal(uri, parent)
+            else UploadWorker.enqueue(app, uri, parent, preferences.value.wifiOnly, generation)
+        }
+        message.value = if(BuildConfig.INTERFACE_DEMO) R.string.demo_imported else R.string.upload_queued
+    }
+    fun uploadFolder(uri: Uri, parent: String?, generation: Long = repository.session()) = perform {
+        app.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        val tree = requireNotNull(DocumentFile.fromTreeUri(app, uri))
+        suspend fun visit(directory: DocumentFile, parentId: String?) {
+            val node = Node(name = directory.name ?: app.getString(R.string.folder), folder = true, parent = parentId)
+            repository.commit(Operation(kind = "create", target = node.id, node = node), generation)
+            directory.listFiles().forEach { if(it.isDirectory) visit(it, node.id) else if(BuildConfig.INTERFACE_DEMO) repository.importLocal(it.uri, node.id) else UploadWorker.enqueue(app, it.uri, node.id, preferences.value.wifiOnly, generation) }
+        }
+        visit(tree, parent)
+        message.value = if(BuildConfig.INTERFACE_DEMO) R.string.demo_imported else R.string.upload_queued
+    }
+    fun saveOffline(node: Node) = perform { repository.saveOffline(node); message.value = R.string.saved }
+    fun download(node: Node, destination: Uri) = perform { repository.export(node, destination); message.value = R.string.saved }
+    suspend fun preview(node: Node): File = withContext(Dispatchers.IO) { repository.cachedDownload(node) }
+    fun retry(transfer: Transfer) { UploadWorker.schedule(app, transfer.id, preferences.value.wifiOnly) }
+    fun setTheme(value: String) = perform { app.settings.text("theme", value) }
+    fun setFlag(key: String, value: Boolean) = perform { app.settings.flag(key, value) }
+    fun sort(value: String) = perform { app.settings.text("sort", value) }
+    fun logout() = perform { repository.logout() }
+    fun clearCache() = perform { app.cacheDir.deleteRecursively(); message.value = R.string.clear_cache_done }
+}
+fun hidden(node: Node, all: List<Node>): Boolean {
+    val index = all.associateBy { it.id }; val seen = mutableSetOf<String>(); var current: Node? = node
+    while(current != null) { if(!seen.add(current.id) || current.trashed) return true; current = index[current.parent] }
+    return false
+}
+fun category(node: Node): Int = when {
+    node.mime.startsWith("image/") -> R.string.images
+    node.mime.startsWith("video/") -> R.string.videos
+    node.mime.startsWith("audio/") -> R.string.music
+    node.mime.contains("zip") || node.mime.contains("compressed") || node.name.substringAfterLast('.').lowercase() in listOf("rar", "7z", "tar", "gz") -> R.string.archives
+    node.mime.startsWith("text/") || node.mime.contains("pdf") || node.mime.contains("document") || node.mime.contains("sheet") || node.mime.contains("presentation") -> R.string.documents
+    else -> R.string.other
+}

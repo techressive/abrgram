@@ -1,0 +1,882 @@
+Build a Simple Persian Cloud File Manager for Android Using Telegram
+1. Project overview
+Build a complete, modern, beautiful and extremely user-friendly native Android application that allows users to use their Telegram accounts as personal cloud storage.
+The application should feel like a normal file manager, except that files are stored online using Telegram instead of occupying the user's phone storage.
+The primary audience is ordinary Persian-speaking users, especially users in Iran, including people with very little technical knowledge.
+The application must be entirely in Persian, with native right-to-left layouts.
+The main goal is simplicity.
+A user should be able to install the application, connect their Telegram account, upload files, create folders and access their files from another phone without needing any technical knowledge.
+Take inspiration from:
+* Samsung My Files for simplicity and organization.
+* Files by Google for usability and accessibility.
+* Google Drive for cloud storage functionality.
+* Apple Files for clean and minimal visual design.
+Do not create a sophisticated, enterprise-oriented or overly technical application.
+The technology behind the application can be complex, but the user experience must always remain simple.
+2. Reference GitHub repositories
+Research the following open-source projects before starting development:
+* https://github.com/caamer20/Telegram-Drive
+* https://github.com/tgdrive/teldrive
+* https://github.com/Mahmud0808/TeleDrive
+* https://github.com/senapati484/teledrive
+* https://github.com/tdlib/td
+Understand how these projects implement:
+* Telegram authentication
+* File uploads and downloads
+* File organization
+* Folder structures
+* Remote metadata storage
+* File recovery
+* Background transfers
+* Telegram API integration
+Verify repository availability, maintenance status and licenses before using their code.
+Reuse reliable open-source implementations where appropriate instead of reinventing everything.
+However, do not copy their user interfaces. Create an original, simpler and more approachable Persian interface.
+3. Product philosophy
+Follow these principles throughout development:
+* Simplicity over complexity.
+* Usability over feature quantity.
+* Familiar interactions over experimental designs.
+* Minimal steps to complete every action.
+* No unnecessary configuration.
+* No mandatory external server.
+* No advertisements.
+* No unnecessary permissions.
+* No technical terminology in ordinary screens.
+* No unnecessary information displayed to users.
+* No confusing navigation.
+* No mandatory subscription.
+* No artificial application-imposed storage quota.
+Users should never need to understand how Telegram stores their files.
+Everything should work automatically behind the scenes.
+Do not advertise guaranteed unlimited or permanent storage. Respect Telegram's actual service limitations.
+4. Technology stack
+Build a native Android application using:
+* Kotlin
+* Jetpack Compose
+* Material 3
+* TDLib for Telegram integration
+* Room for local file metadata
+* DataStore for preferences
+* Kotlin Coroutines
+* WorkManager and appropriate Android background transfer APIs
+* Coil for image thumbnails
+* Media3 for audio and video playback
+* Android Keystore for sensitive local information
+* Storage Access Framework for selecting files and folders
+Use current, stable and compatible dependencies.
+Support Android 8.0 and newer where dependency compatibility permits.
+Use a clean and maintainable MVVM architecture without unnecessary architectural complexity.
+The application must be fast, lightweight and responsive, including on inexpensive Android phones.
+5. Application language
+The entire application must be in Persian.
+Persian is the default language.
+Do not build an English interface and simply translate it afterward.
+Design every screen specifically for Persian-speaking users.
+Requirements:
+* Full right-to-left layout.
+* Natural Persian translations.
+* Persian numbers by default.
+* Optional Latin numbers.
+* Persian calendar dates.
+* Correct Persian text alignment.
+* Correct handling of English filenames within Persian layouts.
+* Correct handling of file extensions.
+* RTL-compatible navigation and animations.
+* Proper Persian search normalization.
+Use Vazirmatn or another appropriately licensed, modern Persian font.
+Avoid formal, bureaucratic or overly complicated Persian expressions.
+Use friendly, familiar and concise language.
+Examples:
+English	Persian
+Home	خانه
+My files	فایل‌های من
+Cloud storage	فضای ابری
+Upload	بارگذاری
+Download	دانلود
+New folder	پوشه جدید
+Search	جستجو
+Favorites	علاقه‌مندی‌ها
+Recent files	فایل‌های اخیر
+Trash	سطل زباله
+Settings	تنظیمات
+Rename	تغییر نام
+Move	انتقال
+Copy	کپی
+Delete	حذف
+Restore	بازیابی
+Share	اشتراک‌گذاری
+Details	جزئیات
+Select all	انتخاب همه
+Cancel	لغو
+Retry	تلاش دوباره
+All user-facing strings must be stored in Android localization resources.
+6. Visual design
+Create a clean, modern, friendly and minimal visual identity.
+The application should look like a polished consumer product, not an open-source developer utility.
+Design characteristics
+* Soft, comfortable colors.
+* Clean white backgrounds in light mode.
+* Comfortable dark backgrounds in dark mode.
+* Clear and recognizable file icons.
+* Large, readable Persian text.
+* Consistent spacing.
+* Simple rounded corners.
+* Subtle animations.
+* Familiar Android interactions.
+* Minimal visual clutter.
+* Comfortable touch targets.
+* Clear visual hierarchy.
+Suggested colors
+Light mode:
+* Background: #F7F8FC
+* Surface: #FFFFFF
+* Primary: #3978F6
+* Primary text: #1B2430
+* Secondary text: #7A8494
+Dark mode:
+* Background: #101318
+* Surface: #1B2028
+* Primary: #6C9AFF
+* Primary text: #F4F6FA
+* Secondary text: #9BA5B5
+Use colors consistently throughout the application.
+Use recognizable category colors for images, videos, documents, music and archives.
+Support light mode, dark mode and system theme.
+Avoid:
+* Excessive gradients.
+* Glassmorphism.
+* Neon colors.
+* Excessive shadows.
+* Oversized cards.
+* Complicated dashboards.
+* Technical graphs.
+* Unnecessary borders.
+* Excessive animations.
+* Too many buttons on one screen.
+* Interfaces that resemble administrative panels.
+The interface should feel calm, approachable and familiar.
+7. Main navigation
+Use a simple bottom navigation bar with only three destinations:
+1. خانه — Home
+2. فایل‌ها — Files
+3. تنظیمات — Settings
+Display active uploads and downloads through a small transfer indicator when needed.
+Do not dedicate permanent navigation space to features users rarely use.
+Use one prominent floating action button with a plus icon.
+When pressed, display a simple bottom sheet containing:
+* بارگذاری فایل
+* بارگذاری عکس و ویدیو
+* بارگذاری پوشه
+* ساخت پوشه جدید
+Use familiar icons alongside each option.
+8. Welcome screen
+Create a single beautiful welcome screen instead of a lengthy onboarding process.
+Include an original, minimal cloud illustration.
+Title:
+«فضای ابری نامحدود، کاملا رایگانِ، قدرت گرفته از تلگرام»
+Description:
+«عکس‌ها، ویدیوها و فایل‌هایت را در فضای ابری شخصی خودت ذخیره کن و همه جا بهشون دسترسی داشته باش»
+Primary button:
+«بریم تو کارش!»
+Secondary information:
+«فضای ابری شما با استفاده از حساب تلگرام ایجاد می‌شود.»
+Include a small privacy policy link.
+Do not display technical explanations about APIs, channels, bots or storage architecture.
+9. Telegram login
+Make authentication as simple as possible.
+The user should only need to:
+1. Enter their phone number.
+2. Enter their Telegram verification code.
+3. Enter their two-step verification password if required.
+4. Start using the application.
+Use +98 as the default country code, with an accessible country selector.
+Automatically handle Persian and Latin digits in phone numbers and verification codes.
+Provide clear loading states.
+Support all additional authentication steps required by Telegram when applicable.
+Use friendly Persian error messages.
+Example:
+«کد تأیید ارسال‌شده در تلگرام را وارد کنید.»
+Do not require users to:
+* Create Telegram bots.
+* Enter bot tokens.
+* Obtain API IDs.
+* Enter API hashes.
+* Create storage channels manually.
+* Configure databases.
+* Configure servers.
+* Use terminal commands.
+The developer must configure legitimate Telegram application credentials.
+Never collect Telegram credentials through a separate proprietary authentication server.
+After successful authentication, automatically prepare the user's cloud storage.
+Display:
+«فضای ابری شما آماده است!»
+10. Telegram storage backend
+Use Telegram as the primary remote storage backend.
+Automatically create or discover a dedicated private Telegram channel belonging to the authenticated user.
+Suggested channel name:
+«فضای ابرگرام»
+The application should manage this channel automatically.
+Users should not need to interact with it during normal usage.
+Use TDLib to upload and download files directly through Telegram.
+Keep files in their original quality.
+Do not compress photos or videos without explicit user permission.
+Do not modify or access unrelated Telegram conversations unnecessarily.
+Explain in a simple help section that deleting the dedicated storage channel or its messages may cause file loss.
+The application must not depend on a separately hosted server for its core functionality.
+Respect Telegram's file-size limits, rate limits and terms of service.
+11. Home screen
+The home screen must be immediately understandable.
+Header
+Display:
+* A small user profile picture.
+* A friendly greeting.
+* A search button.
+Example:
+«به ابرگرام خوش اومدی!»
+Storage summary
+Display a small, attractive storage card showing how much data the user has stored.
+Example:
+«فضای ابری من»
+«۱۲٫۸ گیگابایت فایل ذخیره‌شده»
+«۲۴۸ فایل»
+Do not display a fake storage capacity, percentage or progress bar when there is no verified fixed quota.
+File categories
+Display six simple category shortcuts in a two-row grid:
+* تصاویر
+* ویدیوها
+* موسیقی
+* اسناد
+* فایل‌های فشرده
+* سایر فایل‌ها
+Each category should have a recognizable icon and a subtle color.
+Tapping a category displays all matching cloud files.
+Quick access
+Include shortcuts for:
+* علاقه‌مندی‌ها
+* فایل‌های اخیر
+* فایل‌های آفلاین
+* سطل زباله
+Recent files
+Display the five most recently uploaded or opened files.
+Include a button:
+«مشاهده همه»
+Do not overcrowd the home screen.
+Users should immediately understand where their files are and how to upload new ones.
+12. Main file manager
+The file manager is the most important part of the application.
+It should work like a familiar Android file manager.
+Top bar
+Include:
+* Current folder name.
+* Back button when inside a folder.
+* Search button.
+* View mode button.
+* Overflow menu.
+Folder navigation
+Allow users to create and navigate nested folders.
+Display a simple, horizontally scrollable breadcrumb when necessary.
+Example:
+«فایل‌های من / شخصی / تصاویر»
+File display
+Support two view modes:
+* List view.
+* Grid view.
+Remember the user's preferred view mode.
+Do not introduce unnecessary additional view modes.
+List view
+Each item should display:
+* File icon or thumbnail.
+* Filename.
+* File size.
+* Modification date when useful.
+* Three-dot menu.
+Folders should display:
+* Folder icon.
+* Folder name.
+* Number of items when available.
+Grid view
+Display:
+* Large thumbnails for photos and videos.
+* Recognizable icons for other file types.
+* Filename.
+* File size when appropriate.
+Interactions
+* Tap a folder to open it.
+* Tap a file to preview it.
+* Long-press an item to select it.
+* Allow selecting multiple items.
+* Allow selecting all items.
+* Pull down to refresh.
+* Use the Android back button naturally.
+Folders should appear before files by default.
+Use efficient lazy layouts to support large numbers of files.
+13. File and folder actions
+Support the following essential actions:
+* Open.
+* Download.
+* Rename.
+* Move.
+* Copy.
+* Share.
+* Add to favorites.
+* Make available offline.
+* View details.
+* Delete.
+When the user taps a file's three-dot menu, display a clean bottom sheet.
+Example:
+«دانلود»
+«اشتراک‌گذاری»
+«تغییر نام»
+«انتقال به پوشه»
+«کپی»
+«افزودن به علاقه‌مندی‌ها»
+«ذخیره برای استفاده آفلاین»
+«جزئیات»
+«حذف»
+Only display actions relevant to the selected item.
+Destructive actions should appear at the bottom and use an appropriate warning color.
+Do not display technical identifiers, Telegram message IDs or internal file paths.
+Multiple selection
+When multiple files are selected, display a contextual toolbar with:
+* Download.
+* Move.
+* Share.
+* Delete.
+Place less common actions inside the overflow menu.
+14. Creating folders
+Creating a folder should require only two steps:
+1. Tap «پوشه جدید».
+2. Enter the folder name and confirm.
+Dialog title:
+«ساخت پوشه جدید»
+Input placeholder:
+«نام پوشه»
+Buttons:
+«لغو» and «ساخت»
+Support Persian and English folder names.
+Support unlimited nesting within reasonable implementation constraints.
+Prevent invalid folder relationships and duplicate-name conflicts.
+15. Uploading files
+Uploading files must be extremely easy.
+When the user presses the plus button, allow selecting:
+* Photos.
+* Videos.
+* Music.
+* Documents.
+* Any other supported file.
+* Entire folders.
+Use Android's native file picker and photo picker.
+Support selecting multiple files.
+Allow importing files through Android's share menu.
+Upload files directly into the currently opened cloud folder.
+Do not require users to configure upload settings before uploading.
+Upload progress
+Display a small, nonintrusive progress panel.
+Example:
+«در حال بارگذاری ۳ فایل»
+«۶۵٪»
+Users should be able to continue browsing while uploads are running.
+Show an Android notification for active background transfers when appropriate.
+When uploads finish, display:
+«فایل‌ها با موفقیت بارگذاری شدند.»
+If an upload fails, display a clear retry button.
+Persist unfinished uploads so they can be recovered after application restarts where technically possible.
+Handle connection interruptions automatically.
+Never report a successful upload before the remote file and its metadata are safely committed.
+16. Downloading files
+Downloading should require as few steps as possible.
+When the user taps «دانلود»:
+* Download the original file.
+* Save it to the configured download location.
+* Display progress.
+* Notify the user when complete.
+* Provide an option to open the downloaded file.
+Support downloading multiple files and entire folders.
+Use the Android Downloads directory by default where permitted.
+Allow users to choose another download location in settings.
+Handle duplicate filenames without silently overwriting existing files.
+Example notification:
+«دانلود فایل کامل شد.»
+17. File previews
+Users should be able to view common files without leaving the application.
+Images
+* Full-screen image viewer.
+* Pinch to zoom.
+* Swipe between images.
+* Download button.
+* Share button.
+Videos
+* Built-in video player.
+* Play and pause.
+* Seek bar.
+* Full-screen mode.
+* Volume controls.
+* Streaming when supported.
+Music
+* Simple built-in audio player.
+* Play and pause.
+* Seek bar.
+* Track information.
+* Album artwork when available.
+* Background playback.
+PDF files
+* Built-in PDF viewer.
+* Page scrolling.
+* Zoom.
+Text files
+* Simple readable text preview.
+* Persian and English text support.
+Unsupported files
+Display:
+«این فایل را با برنامه دیگری باز کنید.»
+Provide an «باز کردن با...» button.
+Do not build complicated document editors or advanced media editing features.
+18. Search
+Provide one simple global search experience.
+Users should be able to find files and folders by typing their names.
+Search placeholder:
+«جستجو در فایل‌ها»
+Display results as the user types.
+Support:
+* Persian filenames.
+* English filenames.
+* Mixed-language filenames.
+* File extensions.
+* Partial name matching.
+Normalize Persian and Arabic character variants.
+Provide simple optional filters:
+* همه
+* تصاویر
+* ویدیوها
+* موسیقی
+* اسناد
+Do not build a complicated advanced search interface.
+Search should also work against cached metadata when offline.
+19. Sorting
+Provide a simple sorting bottom sheet.
+Options:
+* نام
+* تاریخ
+* حجم
+* نوع فایل
+Allow ascending and descending sorting.
+Remember the selected sorting preference.
+Keep the interface familiar and easy to understand.
+20. Favorites
+Allow users to add important files and folders to favorites.
+Display favorites through a shortcut on the home screen.
+Users should be able to remove favorites easily.
+Favorites must synchronize across devices.
+Do not duplicate the actual uploaded file when it is added to favorites.
+21. Recent files
+Display recently opened and recently uploaded files.
+Make this feature available through the home screen.
+Group files by simple Persian date labels:
+* امروز
+* دیروز
+* این هفته
+* قدیمی‌تر
+Allow users to clear recent activity from settings.
+22. Trash
+When a user deletes a file, move it to the trash first.
+Do not immediately delete its remote Telegram data.
+Display a short message:
+«فایل به سطل زباله منتقل شد.»
+Provide an undo action:
+«بازگردانی»
+Inside the trash, allow users to:
+* Restore files.
+* Restore folders.
+* Permanently delete selected items.
+* Empty the trash.
+Ask for confirmation before permanent deletion.
+Use clear warnings:
+«این فایل برای همیشه حذف می‌شود و امکان بازیابی آن وجود ندارد.»
+Do not remove remote file data that is still referenced by another file entry.
+23. Offline files
+Allow users to save important files for offline access.
+Use the action:
+«ذخیره برای استفاده آفلاین»
+Display offline files in a dedicated section accessible from the home screen.
+Show a small offline indicator next to locally available files.
+Allow users to remove offline copies without deleting the cloud version.
+Cached folder structures and filenames should remain visible without an internet connection.
+When offline, display a small message:
+«اتصال اینترنت برقرار نیست.»
+Do not block the entire application simply because the connection is unavailable.
+24. Automatic photo backup
+Include an optional, simple automatic backup feature.
+Users should be able to enable it from settings.
+Title:
+«پشتیبان‌گیری خودکار»
+Description:
+«عکس‌ها و ویدیوهای جدید گوشی به‌صورت خودکار در فضای ابری ذخیره می‌شوند.»
+Provide only essential options:
+* Enable or disable backup.
+* Back up photos.
+* Back up videos.
+* Upload only using Wi-Fi.
+Automatically create a dedicated backup folder.
+Prevent duplicate uploads.
+Do not delete cloud backups when the user deletes local photos.
+Explain Android background restrictions when necessary.
+Keep this feature disabled until the user explicitly enables it.
+25. File sharing
+Use Android's native sharing interface.
+Users should be able to share files with:
+* Telegram.
+* WhatsApp.
+* Email.
+* Bluetooth.
+* Other installed applications.
+Download or retrieve the file before sharing when necessary.
+Use secure Android content URIs.
+Do not create public download links that cannot actually be accessed by recipients.
+Public link sharing is not required for the initial release.
+26. Cloud filesystem and data synchronization
+Although the interface must be simple, the underlying file management system must be reliable.
+Telegram does not provide traditional cloud folders.
+Implement a virtual filesystem that represents files and folders through application metadata.
+The filesystem must support:
+* Nested folders.
+* Empty folders.
+* Renaming.
+* Moving.
+* Copying.
+* Favorites.
+* Trash.
+* File properties.
+Store the necessary metadata remotely through the user's dedicated Telegram storage.
+Do not store the only copy of the folder structure in the phone's local database.
+A user must be able to:
+* Uninstall the application.
+* Reinstall it.
+* Log into the same Telegram account.
+* Recover all files and folders.
+Users should also be able to access their cloud storage from another Android device.
+Use stable identifiers, versioned metadata, integrity checks and reliable synchronization.
+Use Room as a local cache for fast browsing and offline access.
+Handle interrupted operations, duplicate operations and synchronization conflicts safely.
+Renaming and moving files should not require uploading their contents again.
+Keep all synchronization complexity invisible during ordinary usage.
+When synchronization is necessary, display:
+«در حال همگام‌سازی فایل‌ها...»
+Provide a documented recovery mechanism for restoring the filesystem from Telegram.
+27. Large files
+Support Telegram's currently permitted upload sizes.
+If larger logical files are supported through splitting, implement this only after verifying compatibility with Telegram's requirements.
+Handle file splitting and reconstruction automatically.
+Users should not see individual chunks in the application.
+Validate downloaded files using checksums where available.
+Do not load entire large files into memory.
+If a file cannot be uploaded, explain the reason clearly instead of exposing technical errors.
+28. Connection reliability
+The application is intended for Persian-speaking users, including users in Iran.
+It must handle slow, unstable and interrupted internet connections gracefully.
+Implement:
+* Automatic reconnection.
+* Automatic retry where safe.
+* Persistent transfer queues.
+* Telegram rate-limit handling.
+* Offline browsing.
+* Network change detection.
+Provide optional Telegram proxy settings in an advanced connection screen.
+Support compatible MTProto and SOCKS5 proxies where available through TDLib.
+Allow users to paste compatible proxy links.
+Do not require proxy configuration during normal onboarding.
+Do not hardcode third-party proxy servers.
+If Telegram cannot be reached, display:
+«اتصال به تلگرام برقرار نشد.»
+Provide:
+«تلاش دوباره»
+and, when relevant:
+«تنظیمات اتصال»
+Do not overwhelm users with network diagnostics.
+29. Privacy and security
+Protect users' Telegram sessions and sensitive local information.
+Use Android Keystore and secure storage practices.
+Never store verification codes or two-step verification passwords.
+Never expose sensitive information in logs.
+Do not collect contacts or unrelated Telegram conversations.
+Do not include advertising SDKs or unnecessary analytics.
+Provide an optional application lock using:
+* Fingerprint.
+* Device biometrics.
+* Device credentials.
+Clearly explain that Telegram cloud storage is not end-to-end encrypted by default.
+Do not claim that files are end-to-end encrypted unless actual client-side encryption has been implemented and verified.
+Optional client-side file encryption may be added after the core application is stable.
+If implemented, it must include a reliable recovery mechanism and clear warnings about losing recovery credentials.
+Security must not make ordinary usage unnecessarily complicated.
+30. Settings screen
+Create a simple, clean settings screen.
+Display the user's profile picture, name and phone number at the top.
+Organize settings into the following sections.
+حساب کاربری
+* اطلاعات حساب
+* خروج از حساب
+ظاهر برنامه
+* حالت روشن
+* حالت تاریک
+* مطابق تنظیمات گوشی
+* اعداد فارسی یا انگلیسی
+دانلود و بارگذاری
+* محل ذخیره دانلودها
+* انتقال فقط با Wi-Fi
+* پشتیبان‌گیری خودکار
+امنیت
+* قفل برنامه
+* حریم خصوصی
+حافظه دستگاه
+* حجم فایل‌های آفلاین
+* پاک کردن حافظه موقت
+اتصال
+* تنظیمات پروکسی
+درباره برنامه
+* راهنما
+* قوانین و حریم خصوصی
+* گزارش مشکل
+* نسخه برنامه
+* مجوزهای متن‌باز
+Hide advanced technical settings inside secondary screens.
+Do not display developer settings in the normal release interface.
+Logging out must not delete the user's remote files.
+31. Empty states
+Create friendly and useful empty states with simple illustrations or icons.
+Empty cloud storage
+Title:
+«هنوز فایلی نداری»
+Description:
+«اولین فایل خودت را بارگذاری کن تا همیشه به آن دسترسی داشته باشی.»
+Button:
+«بارگذاری فایل»
+Empty folder
+Title:
+«این پوشه خالیه»
+Button:
+«افزودن فایل»
+Empty favorites
+Title:
+«هنوز علاقه‌مندی نداری»
+Description:
+«فایل‌های مهمت را به علاقه‌مندی‌ها اضافه کن تا سریع‌تر پیدایشان کنی.»
+Empty trash
+Title:
+«سطل زباله خالیه»
+No search results
+Title:
+«فایلی پیدا نشد»
+Description:
+«نام دیگری را امتحان کن.»
+Keep illustrations minimal and consistent with the application's visual identity.
+32. Error messages
+Never show raw exceptions, API errors or technical codes to ordinary users.
+Use short and understandable Persian messages.
+Examples:
+* «اتصال اینترنت قطع شده است.»
+* «بارگذاری فایل انجام نشد.»
+* «دانلود فایل ناموفق بود.»
+* «فضای کافی در گوشی وجود ندارد.»
+* «فایلی با این نام وجود دارد.»
+* «این فایل دیگر در فضای ابری موجود نیست.»
+* «لطفاً دوباره وارد حساب تلگرام خود شوید.»
+* «تلگرام موقتاً درخواست‌ها را محدود کرده است.»
+Always provide a useful recovery action when possible.
+Use buttons such as:
+* «تلاش دوباره»
+* «باشه»
+* «لغو»
+* «تنظیمات اتصال»
+Keep technical diagnostics separate from the main interface.
+33. Animations and interactions
+Use subtle animations to make the application feel polished.
+Include:
+* Smooth screen transitions.
+* Gentle button feedback.
+* Smooth bottom sheets.
+* Upload and download progress animations.
+* Skeleton loading placeholders.
+* Smooth transitions between list and grid views.
+* Subtle haptic feedback for selection where appropriate.
+Do not use long, distracting or resource-intensive animations.
+Respect Android accessibility and reduced-motion preferences.
+34. Performance
+The application should perform well on affordable and older Android phones.
+Requirements:
+* Fast startup.
+* Smooth scrolling.
+* Low memory consumption.
+* Efficient thumbnail caching.
+* Efficient local database queries.
+* Background file processing.
+* Streaming file I/O.
+* Minimal battery consumption.
+* No unnecessary network requests.
+* No blocking operations on the main thread.
+Support thousands of files without noticeable interface slowdown.
+Load thumbnails and file lists progressively.
+Do not download entire files merely to display thumbnails.
+35. Accessibility
+Make the application comfortable for users of different ages and technical abilities.
+Support:
+* Large text sizes.
+* TalkBack.
+* Clear content descriptions.
+* Readable Persian typography.
+* Accessible touch targets.
+* Strong text contrast.
+* Correct RTL accessibility order.
+Do not rely only on colors to communicate important information.
+Every important icon should have an understandable label or accessible description.
+36. Features that must not be included in the initial release
+Do not complicate the application with unnecessary advanced features.
+Exclude:
+* Enterprise collaboration.
+* Team workspaces.
+* User permission management.
+* Public file hosting.
+* WebDAV configuration.
+* FTP servers.
+* Rclone configuration.
+* File version history.
+* Complex tagging systems.
+* Advanced storage analytics.
+* Technical dashboards.
+* Custom scripts.
+* Developer consoles.
+* Plugin systems.
+* Document editing.
+* Built-in chat functionality.
+* Social networking features.
+* Complicated synchronization rules.
+* Mandatory external servers.
+* Mandatory account registration outside Telegram.
+The application is a simple personal cloud file manager, not an enterprise cloud platform.
+37. Development priorities
+Implement the application in the following order.
+Phase 1 — Core experience
+* Android project setup.
+* Persian localization.
+* RTL design system.
+* Welcome screen.
+* Telegram authentication.
+* Automatic storage initialization.
+* Home screen.
+* Basic file explorer.
+* Folder creation.
+* File upload.
+* File download.
+Phase 2 — File management
+* Rename.
+* Move.
+* Copy.
+* Multiple selection.
+* Search.
+* Sorting.
+* Favorites.
+* Recent files.
+* Trash and recovery.
+* Reliable remote metadata synchronization.
+Phase 3 — User experience
+* Image previews.
+* Video playback.
+* Audio playback.
+* PDF previews.
+* Background transfers.
+* Offline files.
+* Native Android sharing.
+* Light and dark themes.
+* Friendly empty states.
+Phase 4 — Reliability and optional features
+* Automatic photo backup.
+* Proxy settings.
+* Biometric application lock.
+* Connection recovery.
+* Performance optimization.
+* Accessibility.
+* Data integrity testing.
+* Multi-device testing.
+Complete and test each phase before adding unnecessary features.
+38. Testing requirements
+Test the application using real Android devices and an authorized Telegram test account.
+Verify:
+* Successful authentication.
+* File uploads and downloads.
+* Nested folder creation.
+* File renaming and moving.
+* File recovery after reinstalling.
+* Synchronization between two devices.
+* Connection interruptions.
+* Application termination during transfers.
+* Persian and English filenames.
+* RTL layout correctness.
+* Large file handling.
+* Trash restoration.
+* Low device storage.
+* Light and dark modes.
+* Offline browsing.
+Do not use real users' storage for destructive testing.
+Never simulate successful uploads or downloads in production code.
+39. Coding agent instructions
+Act as an experienced Android developer and consumer application designer.
+Before implementation:
+* Inspect the reference repositories.
+* Review current TDLib documentation.
+* Verify Telegram API requirements.
+* Identify relevant open-source implementations.
+* Confirm dependency compatibility.
+* Design a reliable remote filesystem.
+* Create a simple implementation plan.
+Then proceed with actual development.
+Do not stop after creating a plan or UI mockup.
+Requirements:
+* Write complete working code.
+* Build the project frequently.
+* Fix compilation errors.
+* Use real Telegram integration.
+* Do not invent unsupported APIs.
+* Do not leave essential features as placeholders.
+* Do not use fake files in production.
+* Keep the codebase maintainable.
+* Avoid unnecessary dependencies.
+* Avoid overengineering.
+* Document important technical decisions.
+* Respect open-source licenses.
+* Never commit sensitive credentials.
+* Provide clear Android Studio build instructions.
+If credentials are unavailable, clearly separate test implementations from production functionality.
+Create a README.md containing installation instructions, configuration instructions, features, privacy information and known limitations.
+Maintain a development status document describing what is implemented, tested and still pending.
+40. Final deliverables
+Deliver:
+* Complete Android Studio project.
+* Functional Kotlin source code.
+* Fully Persian user interface.
+* Working Telegram integration.
+* Reliable virtual cloud filesystem.
+* Original application icon.
+* Light and dark themes.
+* Build instructions.
+* Automated tests for critical functionality.
+* Installable debug APK.
+* Release build configuration.
+* Documentation for producing a signed release APK and Android App Bundle.
+41. Final acceptance criteria
+The application is successful when an ordinary Persian-speaking user with no technical knowledge can:
+1. Install the application.
+2. Log in using their Telegram phone number.
+3. Immediately understand the home screen.
+4. Upload photos, videos and other files.
+5. Create folders.
+6. Organize their files.
+7. Search for files.
+8. Preview photos and videos.
+9. Download files whenever needed.
+10. Recover accidentally deleted files.
+11. Install the application on another phone and access the same cloud storage.
+The user must not need to understand Telegram channels, bots, APIs, databases or servers.
+The application must feel like a normal, friendly Android file manager that happens to store files in the cloud.
+The final product should be simple enough for someone who has never used a cloud storage application before.
+Always prioritize simplicity, reliability and user experience over adding more features.
+Build a real application, not just a beautiful interface.
