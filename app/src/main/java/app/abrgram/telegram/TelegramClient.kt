@@ -23,6 +23,7 @@ class TelegramClient(private val context: Context, private val scope: CoroutineS
     val changed = MutableSharedFlow<Long>(extraBufferCapacity = 16)
     @Volatile var onHistoryInvalidated: ((Long) -> Unit)? = null
     val ready = MutableStateFlow(false)
+    private val fileListeners = ConcurrentHashMap<java.util.UUID, Pair<Int, (TdApi.File) -> Unit>>()
     private val sent = ConcurrentHashMap<Long, CompletableDeferred<TdApi.Message>>()
     private val generation = java.util.concurrent.atomic.AtomicLong()
     private val clients = MutableStateFlow<Client?>(null)
@@ -53,6 +54,7 @@ class TelegramClient(private val context: Context, private val scope: CoroutineS
                     }
                     is TdApi.UpdateMessageSendSucceeded -> sent.getOrPut(update.oldMessageId) { CompletableDeferred() }.complete(update.message)
                     is TdApi.UpdateMessageSendFailed -> sent.getOrPut(update.oldMessageId) { CompletableDeferred() }.completeExceptionally(TelegramFailure(update.error.code, update.error.message))
+                    is TdApi.UpdateFile -> fileListeners.values.forEach { (id, listener) -> if(id == update.file.id) listener(update.file) }
                     is TdApi.UpdateNewMessage -> changed.tryEmit(update.message.chatId)
                     is TdApi.UpdateMessageContent -> if(update.newContent is TdApi.MessageText) {
                         onHistoryInvalidated?.invoke(update.chatId); changed.tryEmit(update.chatId)
@@ -119,16 +121,31 @@ class TelegramClient(private val context: Context, private val scope: CoroutineS
         }
     }
     /** A SendMessage response can still be pending; await the server acknowledgement before returning. */
-    suspend fun sendConfirmed(chat: Long, content: TdApi.InputMessageContent): TdApi.Message {
+    suspend fun sendConfirmed(chat: Long, content: TdApi.InputMessageContent, onUpload: ((TdApi.File) -> Unit)? = null): TdApi.Message {
         val sendingGeneration = generation.get()
         val initial = request(TdApi.SendMessage().apply {
             chatId = chat; inputMessageContent = content
             options = TdApi.MessageSendOptions().apply { disableNotification = true; fromBackground = true }
         })
-        if(initial.sendingState == null) return initial
-        val completion = sent.getOrPut(initial.id) { CompletableDeferred() }
-        if(generation.get() != sendingGeneration) completion.completeExceptionally(TelegramFailure(503, "client closed"))
-        return try { timeout(30 * 60_000L) { completion.await() } } finally { sent.remove(initial.id) }
+        val file = (initial.content as? TdApi.MessageDocument)?.document?.document
+        val subscription = java.util.UUID.randomUUID()
+        // Register the acknowledgement waiter before another suspension (including GetFile).
+        val completion = if(initial.sendingState != null) sent.getOrPut(initial.id) { CompletableDeferred() } else null
+        if(generation.get() != sendingGeneration) completion?.completeExceptionally(TelegramFailure(503, "client closed"))
+        try {
+            if(file != null && onUpload != null) {
+                fileListeners[subscription] = file.id to onUpload
+                onUpload(file)
+                // Recover updates that arrived between SendMessage and registration.
+                try { onUpload(request(TdApi.GetFile(file.id), timeoutMillis = 3_000)) }
+                catch(e: CancellationException) { throw e }
+                catch(_: Exception) { /* Progress must not fail an otherwise valid send. */ }
+            }
+            return if(completion == null) initial else timeout(30 * 60_000L) { completion.await() }
+        } finally {
+            fileListeners.remove(subscription)
+            if(completion != null) sent.remove(initial.id, completion)
+        }
     }
     suspend fun reconnect() {
         networks.refresh(force = true)
@@ -139,6 +156,6 @@ class TelegramClient(private val context: Context, private val scope: CoroutineS
         val entities = if(text.startsWith(Envelope.PREFIX)) arrayOf(TdApi.TextEntity(Envelope.PREFIX.length, text.length - Envelope.PREFIX.length, TdApi.TextEntityTypeExpandableBlockQuote())) else emptyArray()
         return sendConfirmed(chat, TdApi.InputMessageText(TdApi.FormattedText(text, entities), null, false))
     }
-    suspend fun document(chat: Long, path: String, caption: String) = sendConfirmed(chat,
-        TdApi.InputMessageDocument(TdApi.InputDocument(TdApi.InputFileLocal(path), null, true), TdApi.FormattedText(caption, emptyArray())))
+    suspend fun document(chat: Long, path: String, caption: String, onUpload: ((TdApi.File) -> Unit)? = null) = sendConfirmed(chat,
+        TdApi.InputMessageDocument(TdApi.InputDocument(TdApi.InputFileLocal(path), null, true), TdApi.FormattedText(caption, emptyArray())), onUpload)
 }

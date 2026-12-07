@@ -1,3 +1,9 @@
+## Upload progress and Settings footer (2026-12-08)
+
+Per-file progress uses TDLib UpdateFile uploaded-byte counters and WorkManager progress, with percentage, uploaded/total size, measured speed and estimated remaining time. Reports and notifications refresh once per second during upload; preparation and final acknowledgement have separate labels. Speed starts from the first observed counter rather than counting resumed/cached bytes as new traffic. Room's existing schema is preserved. File selection opens the transfer panel. Settings ends with accessible GitHub/Instagram logo buttons and the developer credit.
+
+Focused compilation and unit tests passed (24 tests, zero failures). Independent source review passed after correcting the worker's running status through staging. No live-account upload, native visual acceptance or APK packaging was performed; the user builds with Android Studio. Version remains 0.8.
+
 ## Version 0.8 source update
 
 MIT licensing, Abrgram branding/version, Persian default folders, AMOLED background, Help/Privacy and developer profile links are implemented. Network callbacks, serialized authentication, reconnect initialization, incremental history, metadata edit/delete invalidation, confirmed-message filtering and durable flood-wait handling were reviewed. No live Telegram account or multi-device/network acceptance run was performed for this update. No APK was packaged; the publisher builds with Android Studio. Focused `:app:testDebugUnitTest` passed (18 tests, 0 failures), including filesystem integrity and new folder/cursor/pending-message/flood-wait regressions. Independent source review reported no remaining blockers. Tracked source and 111 historical blobs passed the credential scan. Prior runtime evidence below refers to earlier versions.

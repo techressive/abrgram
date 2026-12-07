@@ -24,6 +24,8 @@ interface CacheDao {
     @Query("UPDATE transfers SET stagedPath=:path, messageId=:messageId, checksum=:checksum, size=:size, status=:status, progress=:progress WHERE id=:id AND session=:session")
     suspend fun updateTransferRow(id: String, session: Long, path: String, messageId: Long, checksum: String, size: Long, status: String, progress: Int): Int
     suspend fun updateTransfer(row: Transfer): Int = updateTransferRow(row.id, row.session, row.stagedPath, row.messageId, row.checksum, row.size, row.status, row.progress)
+    @Query("UPDATE transfers SET progress=:progress WHERE id=:id AND session=:session AND status='running'")
+    suspend fun updateTransferProgress(id: String, session: Long, progress: Int): Int
     @Query("DELETE FROM transfers") suspend fun deleteTransfers()
     @Query("SELECT * FROM offline") fun observeOffline(): Flow<List<OfflineFile>>
     @Query("SELECT * FROM offline WHERE id=:id") suspend fun offline(id: String): OfflineFile?

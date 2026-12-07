@@ -151,7 +151,7 @@ class CloudRepository(val context: Context, val telegram: TelegramClient, val da
         check(filesystem.accepted(op.id)) { "metadata conflict" }
     }
 
-    suspend fun uploadContent(path: String, operationId: String, expectedSession: Long): Long {
+    suspend fun uploadContent(path: String, operationId: String, expectedSession: Long, onUpload: ((TdApi.File) -> Unit)? = null): Long {
         check(expectedSession == session())
         val storageChat = chatId
         // Retry/restart finds an acknowledged document by its unique operation caption before sending again.
@@ -159,7 +159,7 @@ class CloudRepository(val context: Context, val telegram: TelegramClient, val da
             chatId = storageChat; query = "ABRGRAM_FILE_$operationId"; limit = 10
             filter = TdApi.SearchMessagesFilterDocument()
         }).messages.firstOrNull { (it.content as? TdApi.MessageDocument)?.caption?.text == "ABRGRAM_FILE_$operationId" }
-        return found?.id ?: telegram.document(storageChat, path, "ABRGRAM_FILE_$operationId").id
+        return found?.id ?: telegram.document(storageChat, path, "ABRGRAM_FILE_$operationId", onUpload).id
     }
     suspend fun cachedDownload(node: Node): File {
         dao.offline(node.id)?.let { cached -> File(cached.path).takeIf { it.isFile }?.let { return it } }

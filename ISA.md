@@ -107,3 +107,22 @@ User request: open-source release; visible name Abrgram; version 0.8; privacy an
 Decisions: use MIT for the original application; keep third-party notices. Do not delete the user's channel/messages or alter unrelated release outputs. Preserve legacy metadata wire text and checksum validation; explain its role and improve Telegram message formatting without breaking recovery. Account-level live networking tests require an authorized device/account; do not claim those based on source tests alone.
 
 F4 validation: `:app:testDebugUnitTest` passed, 18 tests / 0 failures. Independent auth/sync source review passed after acknowledgement-generation correction. Staged source and all 111 historical blobs contain no supplied API values or common credential patterns. No APK packaged and no live-account/device acceptance claimed. Public visibility is verified separately after upload.
+
+## F5 · Live upload details and Settings footer
+User request (2026-12-08): each selected upload has a progress bar, upload speed and uploaded amount; move the developer credit to the end of Settings and display only GitHub/Instagram logos. Existing source-only delivery remains in effect; user builds the APK in Android Studio.
+
+- [x] ISC-32 Each upload shows actual Telegram uploaded bytes / total bytes, percentage and a progress bar; preparing and final confirmation are identified separately.
+- [x] ISC-33 Each active upload shows measured speed and estimated remaining time when available, without counting resumed/cached bytes as new network traffic.
+- [x] ISC-34 Upload progress remains independent for concurrent files, refreshes at most once per second, and listeners stop when a send finishes or fails.
+- [x] ISC-35 Settings ends with the developer credit and two icon-only profile links with accessible labels, after all settings/actions.
+
+| isc | type | check | threshold | tool | anchors_to |
+| --- | --- | --- | --- | --- | --- |
+| ISC-32 | assert | counters, percent bounds, phase wiring | actual bytes, no simulated increments | JUnit/source review | UploadProgress/UploadWorker/TransferRow |
+| ISC-33 | assert | resumed baseline, stall and ETA tests | correct byte delta over monotonic time | JUnit | UploadMeter |
+| ISC-34 | manual | per-file subscriptions, worker progress and cleanup | isolated; one-second reporting; finally cleanup | source review | TelegramClient/UploadWorker |
+| ISC-35 | manual | Settings source order and icon semantics | credit/footer last; no visible profile words | source review | SettingsScreen |
+
+Decisions: use TDLib file updates and WorkManager progress, preserving the existing Room schema and real authentication. The existing app and the user's stated behavior are the design reference. Source-only validation supersedes native packaging/visual acceptance; no live-upload or rendered-device claim without device evidence. Keep version 0.8 unless the user requests a version change.
+
+F5 validation (2026-12-08): final `:app:testDebugUnitTest` passed (24 tests, zero failures). Six new upload-meter tests cover resumed counters, stalls, clock/counter resets, bounds, concurrent files and ETA. Independent source review found and verified a fix for the fresh-worker status returning to queued after staging; no remaining blockers. Footer order and accessible icon-only links were source-reviewed. Native visual/live-upload acceptance was not run because source-only delivery remains the user’s instruction; no APK was packaged.

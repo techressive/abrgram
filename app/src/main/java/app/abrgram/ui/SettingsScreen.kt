@@ -52,13 +52,21 @@ import org.drinkless.tdlib.TdApi
             SheetAction(R.string.help_title, Icons.Rounded.Info) { info = R.string.help_text }
             SheetAction(R.string.privacy, Icons.Rounded.Info) { info = R.string.privacy_text }
             SheetAction(R.string.licenses, Icons.Rounded.Code) { info = R.string.licenses_text }
-            Text(stringResource(R.string.developer_credit), Modifier.padding(horizontal = 20.dp, vertical = 12.dp), style = MaterialTheme.typography.bodyMedium)
-            ListItem(headlineContent = { Text(stringResource(R.string.github_profile)) }, leadingContent = { Icon(painterResource(R.drawable.ic_github), null, Modifier.size(24.dp)) }, modifier = Modifier.clickable { openProfile("https://github.com/techressive") })
-            ListItem(headlineContent = { Text(stringResource(R.string.instagram_profile)) }, leadingContent = { Icon(painterResource(R.drawable.ic_instagram), null, Modifier.size(24.dp)) }, modifier = Modifier.clickable { openProfile("https://www.instagram.com/techressive/") })
             SheetAction(R.string.source_code, Icons.Rounded.Code) { openProfile("https://github.com/techressive/abrgram") }
             Text(stringResource(R.string.version, digits(BuildConfig.VERSION_NAME, prefs.persianNumbers)), Modifier.padding(20.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Surface(shape = RoundedCornerShape(18.dp)) { SheetAction(R.string.logout, Icons.AutoMirrored.Rounded.Logout, true) { logout = true } }
+        Column(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                IconButton(onClick = { openProfile("https://github.com/techressive") }) {
+                    Icon(painterResource(R.drawable.ic_github), stringResource(R.string.github_profile), Modifier.size(26.dp))
+                }
+                IconButton(onClick = { openProfile("https://www.instagram.com/techressive/") }) {
+                    Icon(painterResource(R.drawable.ic_instagram), stringResource(R.string.instagram_profile), Modifier.size(26.dp))
+                }
+            }
+            Text(stringResource(R.string.developer_credit), Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        }
         Spacer(Modifier.height(16.dp))
     }
     if(info != 0) InfoDialog(when(info) { R.string.licenses_text -> R.string.licenses; R.string.help_text -> R.string.help_title; else -> R.string.privacy }, info) { info = 0 }

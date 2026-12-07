@@ -189,4 +189,11 @@ AndroidX، Kotlin، Coroutines، Coil و Media3: Apache License 2.0
     <string name="help_title">راهنما</string>
     <string name="connection_updating">در حال همگام‌سازی با تلگرام…</string>
     <string name="error_metadata">اطلاعات بازیابی فایل‌ها قابل خواندن نیست. پیام‌های کانال را حذف نکنید و موضوع را گزارش کنید.</string>
+    <string name="transfer_preparing">در حال آماده‌سازی فایل…</string>
+    <string name="transfer_confirming">در انتظار تأیید نهایی…</string>
+    <string name="transfer_queued">در صف بارگذاری</string>
+    <string name="transfer_amount">%1$s / %2$s</string>
+    <string name="transfer_speed">سرعت: %1$s در ثانیه</string>
+    <string name="transfer_eta">زمان باقی‌مانده (ساعت:دقیقه:ثانیه): %1$s</string>
+    <string name="transfer_notification">%1$s / %2$s · %3$s/s</string>
 </resources>

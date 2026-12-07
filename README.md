@@ -91,3 +91,9 @@ Abrgram has no developer backend, advertising or analytics. Files and metadata m
 `ABRGRAM_EVENT_V1` messages are checksummed recovery records, not error reports. Keep them and the storage channel: removing them can remove folder/file references. New records show their JSON as a collapsible quotation in Telegram while preserving the original wire format. Keep independent backups of important files.
 
 Version 0.8 validation uses unit tests and source review. No live-account connectivity or multi-device recovery test is claimed; build and device checks remain necessary before a stable release.
+
+## Upload details
+
+Selecting files opens the transfer panel. Each upload shows a progress bar, percentage, uploaded/total size, current speed and estimated remaining time when measurable. The notification also shows per-file progress, sizes and speed. These values come from TDLib's actual file counters, sampled once per second; speed excludes the first observed (possibly resumed/cached) byte count and falls to zero when no bytes advance. Preparation and final Telegram/filesystem confirmation have separate labels. A full byte bar does not mark the transfer complete until metadata is confirmed. Queued and waiting transfers retain their own status and last saved percentage; live speed is shown only while running.
+
+Settings ends with icon-only GitHub and Instagram profile links and the developer credit. Screen readers retain descriptive labels for both logos.

@@ -10,6 +10,10 @@ import app.abrgram.*
 import app.abrgram.data.*
 import app.abrgram.telegram.TelegramFailure
 import app.abrgram.transfer.UploadWorker
+import app.abrgram.transfer.TransferProgressData
+import app.abrgram.transfer.UploadProgress
+import androidx.work.WorkManager
+import androidx.work.WorkInfo
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import java.io.File
@@ -24,6 +28,9 @@ class MainViewModel(application: Application): AndroidViewModel(application) {
     val preferences = app.settings.flow.stateIn(viewModelScope, SharingStarted.Eagerly, Preferences())
     val nodes = repository.nodes.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val transfers = app.database.cache().observeTransfers().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val transferProgress = WorkManager.getInstance(app).getWorkInfosByTagFlow("transfers")
+        .map { work -> work.filter { it.state == WorkInfo.State.RUNNING }.mapNotNull { TransferProgressData.decode(it.progress) }.toMap() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap<String, UploadProgress>())
     val offline = app.database.cache().observeOffline().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val message = MutableStateFlow<Int?>(null)
     val busy = MutableStateFlow(false)

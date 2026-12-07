@@ -128,6 +128,7 @@ import java.util.Locale
     val syncing by vm.repository.syncing.collectAsStateWithLifecycle()
     val conflicts by vm.repository.conflicts.collectAsStateWithLifecycle()
     val transfers by vm.transfers.collectAsStateWithLifecycle()
+    val transferProgress by vm.transferProgress.collectAsStateWithLifecycle()
     val offline by vm.offline.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var parent by rememberSaveable { mutableStateOf<String?>(null) }
@@ -149,9 +150,9 @@ import java.util.Locale
     var deleting by remember { mutableStateOf<List<Node>>(emptyList()) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { if(it.isNotEmpty()) vm.upload(it, parent) }
-    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { if(it.isNotEmpty()) vm.upload(it, parent) }
-    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let { vm.uploadFolder(it, parent) } }
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { if(it.isNotEmpty()) { vm.upload(it, parent); transferSheet = true } }
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { if(it.isNotEmpty()) { vm.upload(it, parent); transferSheet = true } }
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let { vm.uploadFolder(it, parent); transferSheet = true } }
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri -> val node = download; if(uri != null && node != null) vm.download(node, uri); download = null }
     val notification = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     fun open(node: Node) { if(selected.isNotEmpty()) selected = if(node.id in selected) selected - node.id else selected + node.id else if(node.folder) { parent = node.id; filter = 0; tab = 1 } else preview = node }
@@ -286,7 +287,7 @@ import java.util.Locale
     if(transferSheet) ModalBottomSheet(onDismissRequest = { transferSheet = false }) {
         Text(stringResource(R.string.transfers), Modifier.padding(24.dp), style = MaterialTheme.typography.titleLarge)
         LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) { items(transfers.filter { it.status != "complete" }, key = { it.id }) { transfer ->
-            ListItem(headlineContent = { Text(transfer.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }, supportingContent = { Text(stringResource(when(transfer.status) { "failed" -> R.string.transfer_failed; "cancelled" -> R.string.transfer_cancelled; "running" -> R.string.transfer_running; else -> R.string.transfer_waiting })) }, trailingContent = { if(transfer.status in listOf("failed", "cancelled")) IconButton(onClick = { vm.retry(transfer) }) { Icon(Icons.Rounded.Refresh, stringResource(R.string.retry)) } })
+            TransferRow(transfer, transferProgress[transfer.id], prefs) { vm.retry(transfer) }
         } }
     }
     preview?.let { PreviewDialog(it, vm, { preview = null }) }
