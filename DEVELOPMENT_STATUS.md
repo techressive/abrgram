@@ -4,17 +4,17 @@ Updated 2026-12-07. This is an initial implementation, not an accepted productio
 
 ## Verification
 
-- Android debug APK compilation: passed for the final source (`:app:assembleDebug`, BUILD SUCCESSFUL).
+- The background main-app credential/removal build completed before the stop request took effect: assembleDebug and all 13 core tests passed. No further APK build is requested; the user will build in Android Studio.
 - Filesystem JVM tests: 13 passed, 0 failures, 0 errors. Covers Persian normalization, digit conversion, metadata checksums/tampering, replay ordering, empty/nested folders, duplicate operations/names, cycle prevention, moves/copies retaining original content, trash/restore, hidden-parent rejection safe filenames and Persian/international phone-number normalization.
 - Independent source review: completed; issues found in acknowledgement handling, recovery discovery, timeouts, session isolation, durable imports and preview IO were addressed. Live-account validation remains necessary.
 - Android lint: passed (`:app:lintDebug`, BUILD SUCCESSFUL), with non-blocking warnings about newer dependency versions, deliberate synchronous session persistence and unused resources.
 - Emulator: installed and cold-launched on Android 15, Persian welcome and unavailable-configuration screen captured in `docs/screenshots/`. The welcome action was exercised. No Abrgram crash was logged. The low-memory emulator first boot produced an Android System UI wait dialog, which was dismissed; performance acceptance remains pending.
-- Real Telegram authentication, uploads/downloads, reinstall and two-device recovery: **not tested**. Abrgram's publisher Telegram application is not registered yet, as confirmed by the user.
+- Real Telegram authentication, uploads/downloads, reinstall and two-device recovery: **not tested**. Publisher credentials are now configured locally; real account verification and transfers remain untested.
 - Physical Android 8+/low-memory, large-file, interruption and low-disk testing: pending.
 
 ## Login requirement
 
-The user confirmed the login must match senapati484/teledrive: phone number, verification code, optional two-step password and other verification Telegram requires. No end-user API registration/configuration is allowed. Source inspection confirms TeleDrive bundles application-level credentials. Abrgram follows that model with one publisher-owned credential pair. Credentials are absent in this workspace. Debug builds explain the unavailable connection in Persian; release builds refuse missing publisher credentials. No other application's published API identity was copied.
+The user confirmed the login must match senapati484/teledrive: phone number, verification code, optional two-step password and other verification Telegram requires. No end-user API registration/configuration is allowed. Source inspection confirms TeleDrive bundles application-level credentials. Abrgram follows that model with one publisher-owned credential pair. Publisher credentials are configured in ignored local build settings. The main app uses real TDLib authentication; release builds refuse missing publisher credentials. No other application's published API identity was copied.
 
 ## Present in source
 
@@ -22,7 +22,7 @@ Native Android Studio project; Persian RTL Material 3 interface and Vazirmatn; o
 
 ## Remaining before the full supplied brief is accepted
 
-- Register/configure Abrgram's publisher Telegram application and verify real phone/code/2FA/email flows. Verify code delivery and rate-limit messages on the actual account/DC.
+- Verify real phone/code/2FA/email flows using the configured publisher application. Verify code delivery and rate-limit messages on the actual account/DC.
 - Execute the entire supplied real-device acceptance matrix with an authorized test account, including reinstall and two devices.
 - Optimize history synchronization with incremental replay/checkpoints and indexed queries for very large drives; current implementation rescans the dedicated channel.
 - Add a first-initialization race/duplicate-channel recovery picker and richer conflict-resolution UI. A later concurrent duplicate create is rejected, never reported as a successful upload; its physical content may remain orphaned.
@@ -37,8 +37,7 @@ Native Android Studio project; Persian RTL Material 3 interface and Vazirmatn; o
 
 Do not trust the application as the only copy of important data yet. This status describes the verification boundary, not a claim that the full 41-section specification has passed.
 
-## Private repository and isolated demo (2026-12-07)
 
-Repository `techressive/abrgram` was made private and verified before source upload. Original application code is proprietary; third-party notices remain.
+## Main app configuration (2026-12-07)
 
-A separate demo build accepts arbitrary nonempty phone/code text, uses a local event journal and locally generated sample content, and has no INTERNET permission. Its Android app ID and data directory are separate from the real app. Demo-only source does not participate in debug/release builds. Both demo and normal debug APKs build successfully. The debug suite passed 13 tests; the demo suite passed 15 tests, including two arbitrary-input/logout authentication tests. Actual DEX inspection confirmed DemoAuthentication and DemoRepository only exist in the demo APK, and the sample video asset is absent from normal debug. Merged manifests confirm the separate demo package and no INTERNET permission. All 89 initial project files were uploaded to the private repository and the local Git tree/history were synchronized with the remote commit. Native interaction acceptance is pending: the emulator is stalling during startup and logging Bluetooth/system-service crashes; no native pass is claimed yet.
+The user withdrew the separate interface-testing request. Its source, build type, alternate runtime, test fixtures, screenshots and APK were removed from the current project. Only real Telegram authentication remains. Publisher credentials are saved in ignored local.properties and are not committed. The repository remains private and proprietary. The user requested source updates only and will build in Android Studio. No new APK or native-login acceptance is claimed for this change. A tracked placeholder-only local.properties.example documents setup; actual credentials remain in ignored local.properties. The staged tree and reachable Git history are scanned before pushing.

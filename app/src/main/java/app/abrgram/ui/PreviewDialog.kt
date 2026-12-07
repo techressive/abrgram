@@ -47,7 +47,7 @@ import java.io.File
         try { file = vm.preview(node) } catch(e: CancellationException) { throw e } catch (_: Exception) { failed = true }
     }
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Scaffold(modifier = Modifier.fillMaxSize(), bottomBar = { DemoNotice() }, topBar = { TopAppBar(title = { Text(node.name, maxLines = 1) }, navigationIcon = { IconButton(onClick = close) { Icon(Icons.Rounded.Close, stringResource(R.string.close)) } }, actions = { IconButton(enabled = file != null, onClick = { file?.let { local -> scope.launch { try { withContext(Dispatchers.IO) { shareFile(context, local, node) } } catch (_: Exception) { failed = true } } } }) { Icon(Icons.Rounded.Share, stringResource(R.string.share)) } }) }) { padding ->
+        Scaffold(modifier = Modifier.fillMaxSize(), topBar = { TopAppBar(title = { Text(node.name, maxLines = 1) }, navigationIcon = { IconButton(onClick = close) { Icon(Icons.Rounded.Close, stringResource(R.string.close)) } }, actions = { IconButton(enabled = file != null, onClick = { file?.let { local -> scope.launch { try { withContext(Dispatchers.IO) { shareFile(context, local, node) } } catch (_: Exception) { failed = true } } } }) { Icon(Icons.Rounded.Share, stringResource(R.string.share)) } }) }) { padding ->
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                 val local = file
                 when {

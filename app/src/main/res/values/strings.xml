@@ -177,8 +177,4 @@ AndroidX، Kotlin، Coroutines، Coil و Media3: Apache License 2.0
     <string name="error_code">کد تأیید درست نیست. دوباره بررسی کن.</string>
     <string name="error_code_expired">زمان استفاده از این کد تمام شده است. دوباره وارد شو.</string>
     <string name="error_password">رمز دومرحله‌ای درست نیست. دوباره تلاش کن.</string>
-    <string name="demo_banner">نسخه آزمایشی رابط · فایل‌ها فقط روی همین دستگاه هستند</string>
-    <string name="demo_user">کاربر آزمایشی</string>
-    <string name="demo_imported">فایل‌ها برای آزمایش، روی همین دستگاه اضافه شدند.</string>
-    <string name="demo_local_only">این نسخه به تلگرام متصل نمی‌شود؛ فقط برای بررسی رابط است.</string>
 </resources>

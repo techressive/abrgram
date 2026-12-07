@@ -17,8 +17,8 @@ import java.io.File
 class MainViewModel(application: Application): AndroidViewModel(application) {
     val app = application as AbrgramApplication
     val repository = app.repository
-    val auth = app.authentication.authorization
-    val connected = app.authentication.connection
+    val auth = app.telegram.authorization
+    val connected = app.telegram.connection
     val preferences = app.settings.flow.stateIn(viewModelScope, SharingStarted.Eagerly, Preferences())
     val nodes = repository.nodes.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val transfers = app.database.cache().observeTransfers().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -53,7 +53,7 @@ class MainViewModel(application: Application): AndroidViewModel(application) {
         } }
         finally { busy.value = false }
     } }
-    fun login(input: String) = perform { app.authentication.authenticate(input) }
+    fun login(input: String) = perform { app.telegram.authenticate(input) }
     fun refresh() = perform { if(initialized.value) repository.sync() else { repository.initialize(); initialized.value = true } }
     fun createFolder(name: String, parent: String?, generation: Long = repository.session()) = perform {
         val node = Node(name = name.trim(), parent = parent, folder = true)
@@ -83,10 +83,9 @@ class MainViewModel(application: Application): AndroidViewModel(application) {
     fun upload(uris: List<Uri>, parent: String?, generation: Long = repository.session()) = perform {
         uris.forEach { uri ->
             try { app.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: SecurityException) { }
-            if(BuildConfig.INTERFACE_DEMO) repository.importLocal(uri, parent)
-            else UploadWorker.enqueue(app, uri, parent, preferences.value.wifiOnly, generation)
+            UploadWorker.enqueue(app, uri, parent, preferences.value.wifiOnly, generation)
         }
-        message.value = if(BuildConfig.INTERFACE_DEMO) R.string.demo_imported else R.string.upload_queued
+        message.value = R.string.upload_queued
     }
     fun uploadFolder(uri: Uri, parent: String?, generation: Long = repository.session()) = perform {
         app.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -94,10 +93,10 @@ class MainViewModel(application: Application): AndroidViewModel(application) {
         suspend fun visit(directory: DocumentFile, parentId: String?) {
             val node = Node(name = directory.name ?: app.getString(R.string.folder), folder = true, parent = parentId)
             repository.commit(Operation(kind = "create", target = node.id, node = node), generation)
-            directory.listFiles().forEach { if(it.isDirectory) visit(it, node.id) else if(BuildConfig.INTERFACE_DEMO) repository.importLocal(it.uri, node.id) else UploadWorker.enqueue(app, it.uri, node.id, preferences.value.wifiOnly, generation) }
+            directory.listFiles().forEach { if(it.isDirectory) visit(it, node.id) else UploadWorker.enqueue(app, it.uri, node.id, preferences.value.wifiOnly, generation) }
         }
         visit(tree, parent)
-        message.value = if(BuildConfig.INTERFACE_DEMO) R.string.demo_imported else R.string.upload_queued
+        message.value = R.string.upload_queued
     }
     fun saveOffline(node: Node) = perform { repository.saveOffline(node); message.value = R.string.saved }
     fun download(node: Node, destination: Uri) = perform { repository.export(node, destination); message.value = R.string.saved }

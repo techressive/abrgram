@@ -60,23 +60,25 @@ The user explicitly requires the phone-and-code experience from senapati484/tele
 ## Verification
 2026-12-07: debug assemble passed; 13 JVM tests passed; Android lint passed (0 errors, 56 warnings); release build without publisher credentials correctly rejected. Android 15 emulator installed and resumed MainActivity, welcome action exercised, screenshots at docs/screenshots/welcome.png and docs/screenshots/login-unconfigured.png. Full acceptance remains pending: publisher registration and authorized Telegram account/device tests are unavailable.
 
-## F2 · Private repository and interface demo
-User request 2026-12-07: add this project to repository abrgram, keep it closed source, and provide a test version accepting arbitrary phone numbers and activation codes to inspect the interface before API registration.
-
+## F2 · Private repository
 - [x] ISC-15 The remote techressive/abrgram repository is private before project content is uploaded.
-- [ ] ISC-16 The project source and required assets are committed remotely; local credentials, build output and tool caches are excluded.
-- [ ] ISC-17 A separate demo APK accepts arbitrary nonempty phone and code input and opens the existing app interface without Telegram credentials.
-- [x] ISC-18 Demo data, login bypass and local sample generation are absent from debug/release production source sets.
-- [ ] ISC-19 Demo browsing, search, create/rename/move/favorites/trash and local import/export are usable without network access, with a persistent Persian demo label.
-- [ ] ISC-20 A demo APK is built, installed and exercised on Android; the normal debug build and existing tests continue to pass.
+- [x] ISC-16 The project source and required assets are committed remotely; local credentials, build output and tool caches are excluded.
+
+## F3 · Real Telegram configuration
+User steering on 2026-12-07 supersedes the earlier interface-testing request: remove that variant and configure only the main application using the publisher credentials supplied privately. ISC-17 through ISC-20 are withdrawn by that instruction; IDs are retained in history and not reused.
+
+- [x] ISC-21 No test-only login bypass, sample-data backend, alternate package, or related APK remains in the current project.
+- [x] ISC-22 Publisher Telegram credentials are configured only in ignored local build settings and included in the main APK.
+- [ ] ISC-23 Deferred by user instruction: the user will build the main app in Android Studio; current source is wired exclusively to real TDLib authentication.
+- [x] ISC-24 The private repository contains the removal/configuration-source changes with no credential literals.
 
 | isc | type | check | threshold | tool | anchors_to |
 | --- | --- | --- | --- | --- | --- |
-| ISC-15 | assert | repository metadata visibility | private before writes | GitHub API | repository |
-| ISC-16 | assert | remote tree and exclusion audit | expected source only | GitHub API and git | .gitignore |
-| ISC-17 | assert | arbitrary-input login | phone/code/ready | JUnit and emulator | DemoSession |
-| ISC-18 | assert | source set and APK class inspection | no Demo classes in debug/release | Gradle/dex inspection | app/build.gradle.kts |
-| ISC-19 | manual | exercise local UI operations offline | pass | Android emulator | DemoRepository |
-| ISC-20 | assert | assembleDemo, assembleDebug, unit tests and native launch | pass | Gradle/adb | APK |
+| ISC-21 | assert | source/variant/APK scan | no bypass/classes/assets | Gradle and source inspection | app/src/main |
+| ISC-22 | assert | ignored local properties and generated build configuration | configured, not tracked | git and Gradle | local.properties |
+| ISC-23 | assert | assembleDebug and testDebugUnitTest, native phone state | pass | Gradle/Android | main APK |
+| ISC-24 | assert | private remote tree and credential scan | source only, private | GitHub API and git | repository |
 
-Decision: user explicitly authorizes fake authentication only in a separate interface-testing build. The production Telegram login is unchanged. The application code remains proprietary; third-party license notices remain intact.
+Decision: only real Telegram authorization is permitted in the current app. API credentials are publisher build configuration; account verification is performed by Telegram. Credentials are never added to tracked source or documentation.
+
+User steering: source-only delivery; stop local APK builds. Preserve credentials only in ignored local.properties. The user will manage repository visibility. Do not commit credentials or alter visibility.

@@ -8,7 +8,7 @@ Verified against its main-branch `src/lib/telegram/config.ts` and `src/pages/Aut
 
 The app publisher supplies **one Abrgram application API ID/hash at build time**. TDLib receives these automatically in `SetTdlibParameters`. Every installation uses that application identity; each user's Telegram session is separate and stays on their device. The Persian login UI requests only phone number, verification code, and additional verification required by Telegram. No user-facing API fields, bot creation, server address or external account signup is present.
 
-Abrgram's developer credentials have not been registered yet (confirmed by the user). This prevents live login testing for the current APK. It does not add a configuration task to future end users. Release builds reject missing or malformed publisher credentials.
+The publisher has provided Abrgram's application credentials. They are configured in the ignored local.properties file for the current main-app build and are not committed to the repository. Release builds reject missing or malformed publisher credentials. Ordinary account sign-in continues to require Telegram's real verification.
 
 ## One-time publisher setup
 

@@ -12,8 +12,7 @@ import org.drinkless.tdlib.TdApi
 import java.io.File
 import java.security.MessageDigest
 
-open class CloudRepository(val context: Context, private val transport: TelegramClient?, val dao: CacheDao) {
-    private val telegram get() = requireNotNull(transport) { "No Telegram transport in this runtime" }
+class CloudRepository(val context: Context, val telegram: TelegramClient, val dao: CacheDao) {
     companion object { const val MARKER = "Abrgram personal storage · filesystem v1"; const val TITLE = "فضای ابرگرام" }
     val nodes = dao.observeNodes().map { rows -> rows.map { Wire.decodeFromString<Node>(it.json) } }
     val syncing = MutableStateFlow(false)
@@ -25,8 +24,7 @@ open class CloudRepository(val context: Context, private val transport: Telegram
     private var chatId: Long = 0
     private var filesystem = Filesystem()
     private var operations = emptyList<Pair<Long, Operation>>()
-    open suspend fun importLocal(uri: Uri, parent: String?) { error("Use the persistent upload queue") }
-    open suspend fun initialize() = lock.withLock {
+    suspend fun initialize() = lock.withLock {
         telegram.awaitReady()
         val me = telegram.request(TdApi.GetMe())
         val identity = context.getSharedPreferences("identity", Context.MODE_PRIVATE)
@@ -64,8 +62,8 @@ open class CloudRepository(val context: Context, private val transport: Telegram
         }).id
         syncLocked()
     }
-    open suspend fun enqueueTransfer(row: Transfer) = lock.withLock { check(row.session == session()); dao.saveTransfer(row) }
-    open suspend fun sync() = lock.withLock { check(chatId != 0L); syncLocked() }
+    suspend fun enqueueTransfer(row: Transfer) = lock.withLock { check(row.session == session()); dao.saveTransfer(row) }
+    suspend fun sync() = lock.withLock { check(chatId != 0L); syncLocked() }
     private suspend fun syncLocked() {
         syncing.value = true
         try {
@@ -89,7 +87,7 @@ open class CloudRepository(val context: Context, private val transport: Telegram
             dao.replaceNodes(fs.nodes.map { CachedNode(it.id, Wire.encodeToString(it)) })
         } finally { syncing.value = false }
     }
-    open suspend fun commit(op: Operation, expectedSession: Long = session()) = lock.withLock {
+    suspend fun commit(op: Operation, expectedSession: Long = session()) = lock.withLock {
         check(expectedSession == session()) { "session changed" }
         syncLocked()
         if(operations.any { it.second.id == op.id }) { check(filesystem.accepted(op.id)) { "metadata conflict" }; return@withLock }
@@ -103,7 +101,7 @@ open class CloudRepository(val context: Context, private val transport: Telegram
         check(filesystem.accepted(op.id)) { "metadata conflict" }
     }
 
-    open suspend fun uploadContent(path: String, operationId: String, expectedSession: Long): Long {
+    suspend fun uploadContent(path: String, operationId: String, expectedSession: Long): Long {
         check(expectedSession == session())
         val storageChat = chatId
         // Retry/restart finds an acknowledged document by its unique operation caption before sending again.
@@ -113,7 +111,7 @@ open class CloudRepository(val context: Context, private val transport: Telegram
         }).messages.firstOrNull { (it.content as? TdApi.MessageDocument)?.caption?.text == "ABRGRAM_FILE_$operationId" }
         return found?.id ?: telegram.document(storageChat, path, "ABRGRAM_FILE_$operationId").id
     }
-    open suspend fun cachedDownload(node: Node): File {
+    suspend fun cachedDownload(node: Node): File {
         dao.offline(node.id)?.let { cached -> File(cached.path).takeIf { it.isFile }?.let { return it } }
         val message = telegram.request(TdApi.GetMessage(chatId, node.messageId))
         val document = (message.content as? TdApi.MessageDocument)?.document ?: error("missing file")
@@ -123,18 +121,18 @@ open class CloudRepository(val context: Context, private val transport: Telegram
         check(node.checksum.isNotBlank() && hashFile(file) == node.checksum) { "integrity" }
         return file
     }
-    open suspend fun saveOffline(node: Node): File = withContext(Dispatchers.IO) {
+    suspend fun saveOffline(node: Node): File = withContext(Dispatchers.IO) {
         val source = cachedDownload(node)
         val target = File(context.filesDir, "offline/${sha256(node.id.toByteArray())}").apply { parentFile?.mkdirs() }
         if(source != target) source.inputStream().use { input -> target.outputStream().use { input.copyTo(it) } }
         dao.saveOffline(OfflineFile(node.id, target.absolutePath, System.currentTimeMillis()))
         target
     }
-    open suspend fun export(node: Node, uri: Uri) = withContext(Dispatchers.IO) {
+    suspend fun export(node: Node, uri: Uri) = withContext(Dispatchers.IO) {
         val source = cachedDownload(node)
         context.contentResolver.openOutputStream(uri, "w")!!.use { out -> source.inputStream().use { it.copyTo(out) } }
     }
-    open suspend fun logout() = lock.withLock {
+    suspend fun logout() = lock.withLock {
         val identity = context.getSharedPreferences("identity", Context.MODE_PRIVATE)
         identity.edit().putLong("session", session() + 1).commit()
         telegram.request(TdApi.LogOut())

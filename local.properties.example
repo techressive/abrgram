@@ -1,0 +1,5 @@
+# Copy this file to local.properties and replace all placeholders locally.
+# Never commit local.properties or real credentials.
+sdk.dir=/absolute/path/to/Android/sdk
+TELEGRAM_API_ID=your_numeric_application_id
+TELEGRAM_API_HASH=your_application_hash

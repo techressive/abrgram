@@ -17,7 +17,6 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
-        buildConfigField("boolean", "INTERFACE_DEMO", "false")
         buildConfigField("int", "TELEGRAM_API_ID", setting("TELEGRAM_API_ID").toIntOrNull()?.toString() ?: "0")
         buildConfigField("String", "TELEGRAM_API_HASH", "\"${setting("TELEGRAM_API_HASH").replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
@@ -32,20 +31,7 @@ android {
             }
         }
     }
-    sourceSets {
-        getByName("debug").java.srcDir("src/real/java")
-        getByName("release").java.srcDir("src/real/java")
-    }
     buildTypes {
-        create("demo") {
-            initWith(getByName("debug"))
-            applicationIdSuffix = ".demo"
-            versionNameSuffix = "-demo"
-            matchingFallbacks += listOf("debug")
-            buildConfigField("boolean", "INTERFACE_DEMO", "true")
-            buildConfigField("int", "TELEGRAM_API_ID", "0")
-            buildConfigField("String", "TELEGRAM_API_HASH", "\"\"")
-        }
         release { isMinifyEnabled = true; isShrinkResources = true; signingConfig = signingConfigs.getByName("release"); proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro") }
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
@@ -60,7 +46,6 @@ dependencies {
     implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.compose.ui:ui-tooling-preview")
     debugImplementation("androidx.compose.ui:ui-tooling")
-    add("demoImplementation", "androidx.compose.ui:ui-tooling")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
     implementation("androidx.room:room-runtime:2.8.4")

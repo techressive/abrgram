@@ -17,7 +17,6 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.abrgram.R
-import app.abrgram.BuildConfig
 import app.abrgram.data.Preferences
 import org.drinkless.tdlib.TdApi
 
@@ -66,7 +65,6 @@ import org.drinkless.tdlib.TdApi
     var link by remember { mutableStateOf("") }
     AlertDialog(onDismissRequest = close, title = { Text(stringResource(R.string.connection_settings)) }, text = { Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { Text(stringResource(R.string.proxy_help)); OutlinedTextField(link, { link = it }, label = { Text(stringResource(R.string.proxy_link)) }, textStyle = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr)) } }, confirmButton = { TextButton(onClick = {
         vm.perform {
-            if(BuildConfig.INTERFACE_DEMO) { vm.message.value = R.string.demo_local_only; return@perform }
             val uri = Uri.parse(link.trim()); val scheme = uri.scheme
             require(scheme == "tg" || scheme == "https")
             val kind = if(scheme == "tg") uri.host else { require(uri.host == "t.me"); uri.path?.trim('/') }
@@ -74,5 +72,5 @@ import org.drinkless.tdlib.TdApi
             val type = when(kind) { "proxy" -> TdApi.ProxyTypeMtproto(requireNotNull(uri.getQueryParameter("secret"))); "socks" -> TdApi.ProxyTypeSocks5(uri.getQueryParameter("user") ?: "", uri.getQueryParameter("pass") ?: ""); else -> error("invalid proxy") }
             vm.app.telegram.request(TdApi.AddProxy(TdApi.Proxy(server, port, type), true, ""))
         }; close()
-    }, enabled = link.isNotBlank()) { Text(stringResource(R.string.proxy_enable)) } }, dismissButton = { TextButton(onClick = { vm.perform { if(BuildConfig.INTERFACE_DEMO) vm.message.value = R.string.demo_local_only else vm.app.telegram.request(TdApi.DisableProxy()) }; close() }) { Text(stringResource(R.string.proxy_disable)) } })
+    }, enabled = link.isNotBlank()) { Text(stringResource(R.string.proxy_enable)) } }, dismissButton = { TextButton(onClick = { vm.perform { vm.app.telegram.request(TdApi.DisableProxy()) }; close() }) { Text(stringResource(R.string.proxy_disable)) } })
 }

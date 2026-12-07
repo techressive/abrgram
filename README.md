@@ -6,20 +6,6 @@ A native Persian Android file manager backed directly by a personal Telegram acc
 
 **Development build, not a finished release.** See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) for what has actually been verified and what remains. There are no sample cloud files or simulated transfers in the application. An unconfigured build displays a Persian explanation instead of pretending login works.
 
-## Interface demo without an API key
-
-Install **ابرگرام آزمایشی**, the separate `app.abrgram.demo` build. Tap the welcome button, enter any nonempty text as the phone number, continue, then enter any nonempty activation code. Both are accepted locally. No Telegram account, API credentials or internet connection is used. A persistent Persian banner identifies this as a local interface demo.
-
-```sh
-./gradlew :app:assembleDemo :app:testDemoUnitTest
-```
-
-APK: `app/build/outputs/apk/demo/app-demo.apk`. It installs alongside the normal app and uses a separate Android data directory. Its manifest removes the INTERNET permission. Demo authentication, sample generation and local filesystem implementation exist only under `app/src/demo`; normal debug/release source sets use the real Telegram factory under `app/src/real`.
-
-The demo includes locally generated images, text/PDF files, audio/video, an archive, nested/empty folders and a recoverable trash example. You can browse, search, change themes, create/rename/move/copy folders and files, favorite, delete/restore, preview, import from Android pickers and export/share actual local files. Nothing is uploaded to Telegram. Demo state persists between launches. Clearing this demo app’s Android storage resets it.
-
-The production build continues to require real Telegram authentication. There is no setting in the production app to enable the demo login.
-
 ## Signing in as a user
 
 Install a configured Abrgram APK, tap «بریم تو کارش!», enter your phone number and the code Telegram sends, then your two-step verification password if enabled. Telegram may also request email verification. Users never obtain or enter an API ID, API hash, bot token or server address.
@@ -33,7 +19,7 @@ For the exact source comparison and one-time setup, see [docs/LOGIN.md](docs/LOG
 1. Open this directory in Android Studio and select a JDK 17 installation for Gradle.
 2. Install Android SDK platform 36 and build tools. Set `sdk.dir` in your untracked `local.properties` to your SDK directory.
 3. Register a legitimate developer application at [my.telegram.org](https://my.telegram.org/apps), following [Telegram's API requirements](https://core.telegram.org/api/obtaining_api_id). Configure the developer application once; ordinary users never supply API credentials.
-4. Add these lines to **untracked** `local.properties`, or set the equivalent environment variables:
+4. Use `local.properties.example` as a reference and add these lines to **untracked** `local.properties`, or set the equivalent environment variables:
 
    ```properties
    TELEGRAM_API_ID=your_numeric_application_id

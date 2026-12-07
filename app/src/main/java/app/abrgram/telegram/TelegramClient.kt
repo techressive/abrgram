@@ -13,9 +13,9 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 class TelegramFailure(val code: Int, val reason: String): Exception("Telegram request failed")
-class TelegramClient(private val context: Context, private val scope: CoroutineScope): Authentication {
-    override val authorization = MutableStateFlow("starting")
-    override val connection = MutableStateFlow(false)
+class TelegramClient(private val context: Context, private val scope: CoroutineScope) {
+    val authorization = MutableStateFlow("starting")
+    val connection = MutableStateFlow(false)
     val authDetails = MutableStateFlow("")
     val changed = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val ready = MutableStateFlow(false)
@@ -62,7 +62,7 @@ class TelegramClient(private val context: Context, private val scope: CoroutineS
             else -> authorization.value = "unsupported"
         }
     }
-    override suspend fun authenticate(value: String) {
+    suspend fun authenticate(value: String) {
         val clean = latinDigits(value.trim())
         when(authorization.value) {
             "phone" -> request(TdApi.SetAuthenticationPhoneNumber(normalizedPhone(value), null))

@@ -31,7 +31,6 @@ import androidx.compose.ui.text.style.*
 import androidx.compose.ui.unit.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.abrgram.R
-import app.abrgram.BuildConfig
 import app.abrgram.data.*
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -60,7 +59,6 @@ import java.util.Locale
     var privacy by remember { mutableStateOf(false) }
     Column(modifier.fillMaxSize().padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-        DemoNotice()
         Spacer(Modifier.height(24.dp))
         Text(stringResource(R.string.brand_latin), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, letterSpacing = 4.sp)
         Spacer(Modifier.height(24.dp))
@@ -98,7 +96,6 @@ import java.util.Locale
     val hint = when(auth) { "code" -> R.string.code_hint; "password" -> R.string.password_hint; "email" -> R.string.email_hint; "emailCode" -> R.string.email_code_hint; else -> R.string.connect_description }
     val canInput = auth in listOf("phone", "code", "password", "email", "emailCode")
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(28.dp)) {
-        DemoNotice()
         Spacer(Modifier.height(38.dp))
         Icon(Icons.Rounded.Cloud, null, Modifier.size(64.dp), tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(34.dp))
@@ -110,7 +107,7 @@ import java.util.Locale
             OutlinedTextField(value, { value = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(label)) }, singleLine = true,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = if(auth == "password") TextDirection.Content else TextDirection.Ltr),
                 shape = RoundedCornerShape(16.dp), visualTransformation = if(auth == "password") PasswordVisualTransformation() else VisualTransformation.None,
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = if(BuildConfig.INTERFACE_DEMO) KeyboardType.Text else when(auth) { "password" -> KeyboardType.Password; "email" -> KeyboardType.Email; "phone" -> KeyboardType.Phone; else -> KeyboardType.NumberPassword }))
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = when(auth) { "password" -> KeyboardType.Password; "email" -> KeyboardType.Email; "phone" -> KeyboardType.Phone; else -> KeyboardType.NumberPassword }))
             Spacer(Modifier.height(24.dp))
             Button(onClick = { val input = value; value = ""; submit(input) }, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = !busy && value.isNotBlank(), shape = RoundedCornerShape(16.dp)) {
                 if(busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary) else Text(stringResource(R.string.continue_action))
@@ -217,8 +214,7 @@ import java.util.Locale
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            DemoNotice()
-            if(!connected) AssistChip(onClick = vm::refresh, label = { Text(stringResource(R.string.offline_banner), style = MaterialTheme.typography.bodySmall) }, leadingIcon = { Icon(Icons.Rounded.CloudOff, null, Modifier.size(18.dp)) }, modifier = Modifier.padding(horizontal = 20.dp))
+                if(!connected) AssistChip(onClick = vm::refresh, label = { Text(stringResource(R.string.offline_banner), style = MaterialTheme.typography.bodySmall) }, leadingIcon = { Icon(Icons.Rounded.CloudOff, null, Modifier.size(18.dp)) }, modifier = Modifier.padding(horizontal = 20.dp))
             if(syncing) LinearProgressIndicator(Modifier.fillMaxWidth())
             if(conflicts > 0) Text(stringResource(R.string.conflict_notice), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             val active = transfers.count { it.status != "complete" }
@@ -322,10 +318,4 @@ fun dateLabel(time: Long, persian: Boolean): String {
     val calendar = android.icu.util.Calendar.getInstance(android.icu.util.ULocale("fa_IR@calendar=persian")).apply { timeInMillis = time }
     val text = "${calendar.get(android.icu.util.Calendar.YEAR)}/${calendar.get(android.icu.util.Calendar.MONTH) + 1}/${calendar.get(android.icu.util.Calendar.DAY_OF_MONTH)}"
     return digits(text, persian)
-}
-
-@Composable fun DemoNotice() {
-    if(BuildConfig.INTERFACE_DEMO) Surface(color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.demo_banner), Modifier.padding(horizontal = 12.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onPrimaryContainer)
-    }
 }

@@ -10,7 +10,6 @@ import androidx.core.app.NotificationCompat
 import androidx.work.*
 import app.abrgram.AbrgramApplication
 import app.abrgram.R
-import app.abrgram.BuildConfig
 import app.abrgram.data.Operation
 import app.abrgram.data.*
 import app.abrgram.telegram.TelegramFailure
@@ -28,7 +27,6 @@ class UploadWorker(context: Context, params: WorkerParameters): CoroutineWorker(
         return ForegroundInfo(id.hashCode(), notification, if(android.os.Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0)
     }
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        if(BuildConfig.INTERFACE_DEMO) return@withContext Result.failure()
         val transferId = inputData.getString("id") ?: return@withContext Result.failure()
         val dao = app.database.cache()
         var row = dao.transfer(transferId) ?: return@withContext Result.failure()
