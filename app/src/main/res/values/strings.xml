@@ -236,4 +236,9 @@ AndroidX، Kotlin، Coroutines، Coil و Media3: Apache License 2.0
     <string name="offline_ready">آمادهٔ استفادهٔ آفلاین</string>
     <string name="offline_missing">فایل یا پوشهٔ اصلی در دسترس نیست.</string>
     <string name="offline_waiting">در انتظار اتصال یا فضای کافی</string>
+    <string name="telegram_profile_photo">تصویر پروفایل تلگرام</string>
+    <string name="download_waiting">در انتظار دانلود…</string>
+    <string name="download_running">در حال دانلود…</string>
+    <string name="download_verifying">در حال بررسی سلامت فایل…</string>
+    <string name="download_saving">در حال ذخیره در محل انتخاب‌شده…</string>
 </resources>

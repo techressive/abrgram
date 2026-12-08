@@ -130,7 +130,23 @@ class MainViewModel(application: Application): AndroidViewModel(application) {
     }
     fun saveOffline(node: Node, expected: Long = repository.session()) = perform { repository.pinOffline(node, expected); message.value = R.string.offline_queued }
     fun removeOffline(node: Node, expected: Long = repository.session()) = perform { repository.unpinOffline(node.id, expected) }
-    fun download(node: Node, destination: Uri) = perform { repository.export(node, destination); message.value = R.string.saved }
+    val downloads = MutableStateFlow<Map<String, DownloadStatus>>(emptyMap())
+    val accountPhoto = MutableStateFlow<android.graphics.Bitmap?>(null)
+    fun loadAccountPhoto() { val expected = repository.session(); viewModelScope.launch {
+        accountPhoto.value = null
+        try { val photo = repository.profilePhoto(); if(expected == repository.session()) accountPhoto.value = photo }
+        catch(e: CancellationException) { throw e } catch(_: Exception) { }
+    } }
+    fun download(node: Node, destination: Uri) {
+        val id = java.util.UUID.randomUUID().toString()
+        perform {
+            downloads.update { it + (id to DownloadStatus(node.name, 0, node.size, "waiting")) }
+            try {
+                repository.export(node, destination) { done, total, phase -> downloads.update { it + (id to DownloadStatus(node.name, done, total, phase)) } }
+                message.value = R.string.saved
+            } finally { downloads.update { it - id } }
+        }
+    }
     suspend fun preview(node: Node): CacheLease = repository.acquireContent(node)
     fun retry(transfer: Transfer) = perform { UploadWorker.retry(app, transfer.id, transfer.session, preferences.value.wifiOnly) }
     fun cancelUpload(transfer: Transfer) = perform { UploadWorker.cancel(app, transfer.id, transfer.session) }
@@ -143,7 +159,7 @@ class MainViewModel(application: Application): AndroidViewModel(application) {
     fun setTheme(value: String) = perform { app.settings.text("theme", value) }
     fun setFlag(key: String, value: Boolean) = perform { app.settings.flag(key, value) }
     fun sort(value: String) = perform { app.settings.text("sort", value) }
-    fun logout() = perform { repository.logout() }
+    fun logout() = perform { accountPhoto.value = null; repository.logout() }
     fun clearCache() = perform { app.mediaCache.trim(clear = true); message.value = R.string.clear_cache_done }
 }
 fun hidden(node: Node, all: List<Node>): Boolean {
@@ -159,3 +175,5 @@ fun category(node: Node): Int = when {
     node.mime.startsWith("text/") || node.mime.contains("pdf") || node.mime.contains("document") || node.mime.contains("sheet") || node.mime.contains("presentation") -> R.string.documents
     else -> R.string.other
 }
+
+data class DownloadStatus(val name: String, val done: Long, val total: Long, val phase: String)

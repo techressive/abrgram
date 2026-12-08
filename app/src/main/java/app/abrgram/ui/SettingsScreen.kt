@@ -11,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalUriHandler
@@ -29,11 +30,13 @@ import org.drinkless.tdlib.TdApi
     var proxy by remember { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
     fun openProfile(url: String) { runCatching { uriHandler.openUri(url) }.onFailure { vm.message.value = R.string.error_generic } }
+    val photo by vm.accountPhoto.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { vm.loadAccountPhoto() }
     val name by vm.repository.accountName.collectAsStateWithLifecycle()
     val phone by vm.repository.accountPhone.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Surface(shape = RoundedCornerShape(22.dp)) { Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(60.dp)) { Box(contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Person, null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.primary) } }
+            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(60.dp)) { Box(contentAlignment = Alignment.Center) { if(photo != null) androidx.compose.foundation.Image(photo!!.asImageBitmap(), stringResource(R.string.telegram_profile_photo), Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop) else Icon(Icons.Rounded.Person, null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.primary) } }
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) { Text(name.ifBlank { stringResource(R.string.account) }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold); Text(digits(phone, prefs.persianNumbers), style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         } }
         SettingGroup(R.string.appearance) {

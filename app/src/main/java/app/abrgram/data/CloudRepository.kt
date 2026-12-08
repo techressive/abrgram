@@ -182,8 +182,8 @@ class CloudRepository(val context: Context, val telegram: TelegramClient, val da
         val message = telegram.request(TdApi.GetMessage(chatId, node.messageId))
         return (message.content as? TdApi.MessageDocument)?.document ?: error("missing file")
     }
-    suspend fun acquireContent(node: Node, expectedSession: Long = session()): CacheLease = leaseOnIO { acquireContentInternal(node, expectedSession) }!!
-    private suspend fun acquireContentInternal(node: Node, expectedSession: Long): CacheLease = withContext(Dispatchers.IO) {
+    suspend fun acquireContent(node: Node, expectedSession: Long = session(), progress: (Long, Long, String) -> Unit = { _, _, _ -> }): CacheLease = leaseOnIO { acquireContentInternal(node, expectedSession, progress) }!!
+    private suspend fun acquireContentInternal(node: Node, expectedSession: Long, progress: (Long, Long, String) -> Unit): CacheLease = withContext(Dispatchers.IO) {
         check(expectedSession == session())
         dao.offline(node.id)?.let { cached -> if(File(cached.path).isFile) return@withContext app.mediaCache.acquire(File(cached.path)) }
         val key = "file-${sha256("$expectedSession:${node.id}:${node.checksum}".toByteArray())}"
@@ -194,9 +194,13 @@ class CloudRepository(val context: Context, val telegram: TelegramClient, val da
             val prefs = app.settings.flow.first(); app.mediaCache.limitBytes = prefs.cacheMiB * 1024L * 1024
             val document = remoteDocument(node)
             val part = app.mediaCache.beginWrite("$key.part")
+            val subscription = telegram.observeFile(document.document.id) { file ->
+                progress(file.local.downloadedSize, maxOf(file.size, file.expectedSize, node.size), "downloading")
+            }
             try {
                 val remote = telegram.request(TdApi.DownloadFile(document.document.id, 16, 0, 0, true), timeoutMillis = 30 * 60_000L)
                 check(remote.local.isDownloadingCompleted) { "download incomplete" }
+                progress(node.size, node.size, "verifying")
                 val source = File(remote.local.path)
                 val jobContext = currentCoroutineContext()
                 check(node.checksum.isNotBlank() && hashFile(source) { jobContext.ensureActive() } == node.checksum) { "integrity" }
@@ -209,7 +213,7 @@ class CloudRepository(val context: Context, val telegram: TelegramClient, val da
             } catch(e: CancellationException) {
                 withContext(NonCancellable) { try { telegram.request(TdApi.CancelDownloadFile(document.document.id, false), timeoutMillis = 3_000) } catch(_: Exception) { } }
                 throw e
-            } finally { part.delete(); app.mediaCache.endWrite(part) }
+            } finally { subscription.close(); part.delete(); app.mediaCache.endWrite(part) }
         }
     }
     suspend fun thumbnail(node: Node): CacheLease? = leaseOnIO { thumbnailInternal(node) }
@@ -273,8 +277,35 @@ class CloudRepository(val context: Context, val telegram: TelegramClient, val da
         androidx.work.WorkManager.getInstance(app).cancelAllWorkByTag("offline").await()
         OfflineWorker.ensurePeriodic(app); OfflineWorker.schedule(app)
     }
-    suspend fun export(node: Node, uri: Uri) = withContext(Dispatchers.IO) {
-        acquireContent(node).use { lease -> context.contentResolver.openOutputStream(uri, "w")!!.use { out -> lease.file.inputStream().use { it.copyTo(out) } } }
+    suspend fun profilePhoto(): android.graphics.Bitmap? = withContext(Dispatchers.IO) {
+        val expected = session()
+        val me = telegram.request(TdApi.GetMe())
+        val small = me.profilePhoto?.small ?: return@withContext null
+        app.downloadGate.withLock {
+            val file = telegram.request(TdApi.DownloadFile(small.id, 1, 0, 0, true), timeoutMillis = 30_000)
+            if(expected != session() || !file.local.isDownloadingCompleted) return@withLock null
+            android.graphics.BitmapFactory.decodeFile(file.local.path)
+        }
+    }
+    suspend fun export(node: Node, uri: Uri, progress: (Long, Long, String) -> Unit = { _, _, _ -> }) = withContext(Dispatchers.IO) {
+        val expected = session()
+        progress(0, node.size, "waiting")
+        acquireContent(node, expected, progress).use { lease ->
+            check(expected == session())
+            val total = lease.file.length()
+            progress(0, total, "saving")
+            context.contentResolver.openOutputStream(uri, "w")!!.use { out ->
+                lease.file.inputStream().use { input ->
+                    val buffer = ByteArray(64 * 1024); var copied = 0L
+                    while(true) {
+                        currentCoroutineContext().ensureActive(); check(expected == session())
+                        val count = input.read(buffer); if(count < 0) break
+                        out.write(buffer, 0, count); copied += count
+                        progress(copied, total, "saving")
+                    }
+                }
+            }
+        }
     }
     suspend fun logout() = lock.withLock {
         val identity = context.getSharedPreferences("identity", Context.MODE_PRIVATE)

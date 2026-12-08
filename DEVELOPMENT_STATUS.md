@@ -1,3 +1,9 @@
+## Download progress and Telegram avatar (2026-12-08)
+
+Validation: Kotlin compilation and all 52 unit tests passed; source/diff and credential checks passed.
+
+Exports now report TDLib downloaded bytes/total, integrity verification and destination-copy progress after the save-location picker returns. Multiple exports have separate entries; completion/failure removes each entry and uses the existing result snackbar. Cached/offline content goes straight to destination-copy progress. Temporary TDLib listeners are closed in finally; existing checksum verification and session checks remain. Settings loads the current user’s small Telegram profile photo off the UI thread, checks session generation before display and retains a person fallback. No APK or live-device acceptance was performed.
+
 ## Startup and cancelled-transfer presentation (2026-12-08)
 
 Cancelled transfers disappear from the transfer list and badge count through the observed UI projection; their durable records remain available to native outbox cleanup. Startup now waits for Telegram authorization restoration on a neutral loading screen, rather than temporarily composing onboarding. Resumed code/password/email challenges and authorization errors route directly to login. Fresh phone login retains the welcome page. The welcome cloud/logo enters with a short scale, rise and tilt animation; brand text and slogan fade/slide in with staggered timing, without delaying the login button or account restoration.

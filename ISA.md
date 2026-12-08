@@ -176,3 +176,5 @@ Interface revision (2026-12-08): transfer controls are icons with localized acce
 Startup/cancellation revision (2026-12-08): cancelled transfers leave the UI list/count while durable cancellation records remain for outbox cleanup. Authorization restoration renders a neutral loader; only a fresh phone-login/unconfigured state can show Welcome, and existing verification challenges bypass onboarding. Welcome uses finite logo and staggered text entrance animations; routing and the login action do not wait for them.
 
 Validation: Kotlin compilation and 52 unit tests passed, including restoration/fresh-login/verification routing regressions. Source inspection confirms the transfer-list projection and badge share the same cancellation filter. No APK or device animation acceptance was performed.
+
+Download/avatar revision (2026-12-08): show real downloaded bytes and destination-copy progress for exports; distinguish waiting/verification; clean up listeners and individual progress entries. Show current Telegram profile photo in Settings with session fencing and a fallback. Preserve local namespace edits, publisher secrets and source-only delivery.

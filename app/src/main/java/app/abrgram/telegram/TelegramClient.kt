@@ -28,6 +28,11 @@ class TelegramClient(private val context: Context, private val scope: CoroutineS
     @Volatile var onHistoryInvalidated: ((Long) -> Unit)? = null
     val ready = MutableStateFlow(false)
     private val fileListeners = ConcurrentHashMap<java.util.UUID, Pair<Int, (TdApi.File) -> Unit>>()
+    fun observeFile(id: Int, listener: (TdApi.File) -> Unit): java.io.Closeable {
+        val key = java.util.UUID.randomUUID()
+        fileListeners[key] = id to listener
+        return java.io.Closeable { fileListeners.remove(key) }
+    }
     private val startingSends = ConcurrentHashMap<java.util.UUID, CompletableDeferred<TdApi.Message>>()
     private val sent = ConcurrentHashMap<Long, CompletableDeferred<TdApi.Message>>()
     private val generation = java.util.concurrent.atomic.AtomicLong()

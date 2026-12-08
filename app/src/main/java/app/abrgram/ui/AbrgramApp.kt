@@ -158,6 +158,7 @@ import java.util.Locale
     val connectionStatus by vm.connectionStatus.collectAsStateWithLifecycle()
     val syncing by vm.repository.syncing.collectAsStateWithLifecycle()
     val conflicts by vm.repository.conflicts.collectAsStateWithLifecycle()
+    val downloads by vm.downloads.collectAsStateWithLifecycle()
     val transfers by vm.transfers.collectAsStateWithLifecycle()
     val transferProgress by vm.transferProgress.collectAsStateWithLifecycle()
     val offline by vm.offline.collectAsStateWithLifecycle()
@@ -254,6 +255,19 @@ import java.util.Locale
         Column(Modifier.fillMaxSize().padding(padding)) {
                 if(!connected) AssistChip(onClick = vm::refresh, label = { Text(stringResource(when(connectionStatus) { "offline" -> R.string.offline_banner; "updating" -> R.string.connection_updating; else -> R.string.connecting }), style = MaterialTheme.typography.bodySmall) }, leadingIcon = { Icon(Icons.Rounded.CloudOff, null, Modifier.size(18.dp)) }, modifier = Modifier.padding(horizontal = 20.dp))
             if(syncing) LinearProgressIndicator(Modifier.fillMaxWidth())
+            downloads.values.forEach { download ->
+                Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(download.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge)
+                    val label = when(download.phase) { "verifying" -> R.string.download_verifying; "saving" -> R.string.download_saving; "waiting" -> R.string.download_waiting; else -> R.string.download_running }
+                    Text(stringResource(label), style = MaterialTheme.typography.bodySmall)
+                    if(download.phase in listOf("waiting", "verifying") || download.total <= 0) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    else {
+                        val fraction = (download.done.toDouble() / download.total).coerceIn(0.0, 1.0).toFloat()
+                        LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+                        Text(digits("${(fraction * 100).toInt()}%", prefs.persianNumbers) + " · " + sizeLabel(download.done, prefs.persianNumbers) + " / " + sizeLabel(download.total, prefs.persianNumbers), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
             if(conflicts > 0) Text(stringResource(R.string.conflict_notice), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             val active = transfers.count { it.status != "complete" }
             if(active > 0) TextButton(onClick = { transferSheet = true }, modifier = Modifier.padding(horizontal = 12.dp)) { Icon(Icons.Rounded.Sync, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.transfers) + " · " + digits(active.toString(), prefs.persianNumbers)) }
