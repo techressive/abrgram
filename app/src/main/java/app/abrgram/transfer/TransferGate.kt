@@ -16,4 +16,4 @@ class TransferGate {
 }
 
 fun canCancelUpload(status: String, percent: Int, phase: String? = null) =
-    status in setOf("queued", "waiting", "running") && percent < 100 && phase != "confirming"
+    status in setOf("queued", "scheduled", "waiting", "running", "paused") && percent < 100 && phase != "confirming"

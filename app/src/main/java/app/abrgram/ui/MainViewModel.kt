@@ -31,6 +31,8 @@ class MainViewModel(application: Application): AndroidViewModel(application) {
     val transferProgress = WorkManager.getInstance(app).getWorkInfosByTagFlow("transfers")
         .map { work -> work.filter { it.state == WorkInfo.State.RUNNING }.mapNotNull { TransferProgressData.decode(it.progress) }.toMap() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap<String, UploadProgress>())
+    val offlinePins = app.database.cache().observePins().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val cacheBytes = app.mediaCache.usage
     val offline = app.database.cache().observeOffline().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val message = MutableStateFlow<Int?>(null)
     val busy = MutableStateFlow(false)
@@ -125,16 +127,23 @@ class MainViewModel(application: Application): AndroidViewModel(application) {
         visit(tree, parent)
         message.value = R.string.upload_queued
     }
-    fun saveOffline(node: Node) = perform { repository.saveOffline(node); message.value = R.string.saved }
+    fun saveOffline(node: Node, expected: Long = repository.session()) = perform { repository.pinOffline(node, expected); message.value = R.string.offline_queued }
+    fun removeOffline(node: Node, expected: Long = repository.session()) = perform { repository.unpinOffline(node.id, expected) }
     fun download(node: Node, destination: Uri) = perform { repository.export(node, destination); message.value = R.string.saved }
-    suspend fun preview(node: Node): File = withContext(Dispatchers.IO) { repository.cachedDownload(node) }
+    suspend fun preview(node: Node): CacheLease = repository.acquireContent(node)
     fun retry(transfer: Transfer) = perform { UploadWorker.retry(app, transfer.id, transfer.session, preferences.value.wifiOnly) }
     fun cancelUpload(transfer: Transfer) = perform { UploadWorker.cancel(app, transfer.id, transfer.session) }
+    fun pauseUpload(transfer: Transfer) = perform { UploadWorker.pause(app, transfer.id, transfer.session) }
+    fun resumeUpload(transfer: Transfer) = perform { UploadWorker.resume(app, transfer.id, transfer.session) }
+    fun moveUpload(transfer: Transfer, direction: Int) = perform { app.database.cache().moveQueued(transfer.id, direction); app.uploadQueue.pump() }
+    fun queueAction(action: String, expected: Long = repository.session()) = perform { UploadWorker.bulk(app, action, expected) }
+    fun setParallel(count: Int) = perform { app.settings.number("parallel", count.coerceIn(1,3)); app.uploadQueue.pump() }
+    fun setCacheLimit(mib: Int) = perform { app.settings.number("cache_mib", mib.coerceIn(64,2048)); app.mediaCache.limitBytes = mib * 1024L * 1024; app.mediaCache.trim() }
     fun setTheme(value: String) = perform { app.settings.text("theme", value) }
     fun setFlag(key: String, value: Boolean) = perform { app.settings.flag(key, value) }
     fun sort(value: String) = perform { app.settings.text("sort", value) }
     fun logout() = perform { repository.logout() }
-    fun clearCache() = perform { app.cacheDir.deleteRecursively(); message.value = R.string.clear_cache_done }
+    fun clearCache() = perform { app.mediaCache.trim(clear = true); message.value = R.string.clear_cache_done }
 }
 fun hidden(node: Node, all: List<Node>): Boolean {
     val index = all.associateBy { it.id }; val seen = mutableSetOf<String>(); var current: Node? = node

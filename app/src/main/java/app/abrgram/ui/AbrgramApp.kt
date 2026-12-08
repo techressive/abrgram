@@ -130,6 +130,8 @@ import java.util.Locale
     val transfers by vm.transfers.collectAsStateWithLifecycle()
     val transferProgress by vm.transferProgress.collectAsStateWithLifecycle()
     val offline by vm.offline.collectAsStateWithLifecycle()
+    val pins by vm.offlinePins.collectAsStateWithLifecycle()
+    val queueBusy by vm.busy.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var parent by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -145,6 +147,8 @@ import java.util.Locale
     var download by remember { mutableStateOf<Node?>(null) }
     var moving by remember { mutableStateOf<List<Node>>(emptyList()) }
     var copying by remember { mutableStateOf(false) }
+    var browseFilter by remember { mutableStateOf(BrowseFilter()) }
+    var filtersOpen by remember { mutableStateOf(false) }
     var sorting by remember { mutableStateOf(false) }
     var transferSheet by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<List<Node>>(emptyList()) }
@@ -157,7 +161,7 @@ import java.util.Locale
     val notification = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     fun open(node: Node) { if(selected.isNotEmpty()) selected = if(node.id in selected) selected - node.id else selected + node.id else if(node.folder) { parent = node.id; filter = 0; tab = 1 } else preview = node }
     fun shortcut(value: Int) { filter = value; parent = null; tab = 1; query = ""; search = false }
-    val visible = remember(all, parent, filter, query, prefs.sort, offline) {
+    val visible = remember(all, parent, filter, query, prefs.sort, offline, pins, browseFilter) {
         val result = all.filter { node ->
             val hidden = hidden(node, all)
             val match = when {
@@ -165,12 +169,12 @@ import java.util.Locale
                 filter == R.string.trash -> node.trashed
                 hidden -> false
                 filter == R.string.favorites -> node.favorite
-                filter == R.string.offline -> offline.any { it.id == node.id }
+                filter == R.string.offline -> offline.any { it.id == node.id } || pins.any { it.id == node.id }
                 filter == R.string.recent -> !node.folder
                 filter != 0 -> !node.folder && category(node) == filter
                 else -> node.parent == parent
             }
-            match
+            match && browseFilter.matches(node, offline.map { it.id }.toSet())
         }
         val key = prefs.sort.removeSuffix("_desc")
         val comparator = when(key) { "date" -> compareBy<Node> { it.modified }; "size" -> compareBy { it.size }; "type" -> compareBy { it.mime }; else -> compareBy { normalized(it.name) } }
@@ -209,6 +213,7 @@ import java.util.Locale
                     } else {
                         IconButton(onClick = { search = !search }) { Icon(Icons.Rounded.Search, stringResource(R.string.search)) }
                         IconButton(onClick = { vm.setFlag("grid", !prefs.grid) }) { Icon(if(prefs.grid) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView, stringResource(if(prefs.grid) R.string.list else R.string.grid)) }
+                        TextButton(onClick = { filtersOpen = true }) { Text(stringResource(R.string.filters) + if(browseFilter.active) " •" else "") }
                         IconButton(onClick = { sorting = true }) { Icon(Icons.AutoMirrored.Rounded.Sort, stringResource(R.string.sort)) }
                     }
                 }
@@ -239,7 +244,7 @@ import java.util.Locale
                     else if(prefs.grid) LazyVerticalGrid(columns = GridCells.Adaptive(150.dp), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 100.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(visible, key = { it.id }) { node -> FileTile(node, prefs, node.id in selected, { open(node) }, { selected = selected + node.id }, { actions = node }) }
                     } else LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 100.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        items(visible, key = { it.id }) { node -> FileRow(node, prefs, node.id in selected, offline.any { it.id == node.id }, { open(node) }, { selected = selected + node.id }, { actions = node }) }
+                        items(visible, key = { it.id }) { node -> FileRow(node, prefs, node.id in selected, offline.any { it.id == node.id } || pins.any { it.id == node.id && it.status == "available" }, { open(node) }, { selected = selected + node.id }, { actions = node }) }
                     }
                 }
             }
@@ -261,8 +266,13 @@ import java.util.Locale
         else {
             if(!node.folder) {
                 SheetAction(R.string.download, Icons.Rounded.Download) { actions = null; download = node; saver.launch(node.name) }
-                SheetAction(R.string.share, Icons.Rounded.Share) { actions = null; vm.perform { val file = vm.repository.saveOffline(node); shareFile(context, file, node) } }
-                SheetAction(R.string.save_offline, Icons.Rounded.OfflinePin) { vm.saveOffline(node); actions = null }
+                SheetAction(R.string.share, Icons.Rounded.Share) { actions = null; vm.perform { vm.repository.acquireContent(node).use { shareFile(context, it.file, node) } } }
+            }
+            val pinned = pins.any { it.id == node.id }
+            SheetAction(if(pinned) R.string.remove_offline else R.string.save_offline, Icons.Rounded.OfflinePin) { if(pinned) vm.removeOffline(node) else vm.saveOffline(node); actions = null }
+            pins.firstOrNull { it.id == node.id }?.let { pin ->
+                Text(stringResource(when(pin.status) { "available" -> R.string.offline_ready; "syncing" -> R.string.offline_sync; "missing" -> R.string.offline_missing; "waiting" -> R.string.offline_waiting; else -> R.string.offline_queued }), Modifier.padding(horizontal = 24.dp), style = MaterialTheme.typography.bodySmall)
+                if(pin.total > 0) Text(stringResource(R.string.offline_progress, digits(pin.done.toString(), prefs.persianNumbers), digits(pin.total.toString(), prefs.persianNumbers)), Modifier.padding(horizontal = 24.dp), style = MaterialTheme.typography.bodySmall)
             }
             SheetAction(R.string.rename, Icons.Rounded.Edit) { actions = null; rename = node }
             SheetAction(R.string.move, Icons.AutoMirrored.Rounded.DriveFileMove) { actions = null; moving = listOf(node); copying = false }
@@ -276,6 +286,7 @@ import java.util.Locale
     details?.let { node -> AlertDialog(onDismissRequest = { details = null }, title = { Text(node.name) }, text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { Text(stringResource(R.string.file_size, sizeLabel(node.size, prefs.persianNumbers))); Text(stringResource(R.string.file_type, if(node.folder) stringResource(R.string.folder) else node.mime)); Text(stringResource(R.string.modified, dateLabel(node.modified, prefs.persianNumbers))) } }, confirmButton = { TextButton(onClick = { details = null }) { Text(stringResource(R.string.close)) } }) }
     if(moving.isNotEmpty()) DestinationDialog(all.filter { it.folder && !hidden(it, all) }, copying, { moving = emptyList() }) { target -> vm.move(moving, target, copying); moving = emptyList(); selected = emptySet() }
     if(deleting.isNotEmpty()) AlertDialog(onDismissRequest = { deleting = emptyList() }, title = { Text(stringResource(R.string.delete)) }, text = { Text(stringResource(R.string.delete_confirm)) }, confirmButton = { TextButton(onClick = { vm.trash(deleting); deleting = emptyList(); selected = emptySet() }) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) } }, dismissButton = { TextButton(onClick = { deleting = emptyList() }) { Text(stringResource(R.string.cancel)) } })
+    if(filtersOpen) BrowseFilterDialog(browseFilter, { filtersOpen = false }) { browseFilter = it }
     if(sorting) ModalBottomSheet(onDismissRequest = { sorting = false }) {
         Text(stringResource(R.string.sort), Modifier.padding(24.dp), style = MaterialTheme.typography.titleLarge)
         listOf("name" to R.string.sort_name, "date" to R.string.sort_date, "size" to R.string.sort_size, "type" to R.string.sort_type).forEach { (key, label) ->
@@ -286,8 +297,11 @@ import java.util.Locale
     }
     if(transferSheet) ModalBottomSheet(onDismissRequest = { transferSheet = false }) {
         Text(stringResource(R.string.transfers), Modifier.padding(24.dp), style = MaterialTheme.typography.titleLarge)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+            listOf("pause" to R.string.pause_all, "resume" to R.string.resume_all, "retry" to R.string.retry_failed, "cancel" to R.string.cancel_all).forEach { (action, label) -> TextButton(enabled = !queueBusy, onClick = { vm.queueAction(action) }) { Text(stringResource(label)) } }
+        }
         LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) { items(transfers.filter { it.status != "complete" }, key = { it.id }) { transfer ->
-            TransferRow(transfer, transferProgress[transfer.id], prefs, retry = { vm.retry(transfer) }, cancel = { vm.cancelUpload(transfer) })
+            TransferRow(transfer, transferProgress[transfer.id], prefs, retry = { vm.retry(transfer) }, cancel = { vm.cancelUpload(transfer) }, pause = { vm.pauseUpload(transfer) }, resume = { vm.resumeUpload(transfer) }, move = { vm.moveUpload(transfer, it) })
         } }
     }
     preview?.let { PreviewDialog(it, vm, { preview = null }) }

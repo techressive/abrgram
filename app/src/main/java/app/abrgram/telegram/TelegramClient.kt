@@ -8,6 +8,9 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import app.abrgram.data.Envelope
 import app.abrgram.transfer.awaitSendStart
+import app.abrgram.transfer.stoppedCaptions
+import app.abrgram.transfer.shouldRemovePendingUpload
+import app.abrgram.AbrgramApplication
 import kotlinx.coroutines.flow.*
 import org.drinkless.tdlib.Client
 import org.drinkless.tdlib.TdApi
@@ -33,7 +36,9 @@ class TelegramClient(private val context: Context, private val scope: CoroutineS
         get() = clients.value
         set(value) { clients.value = value }
     private val authUpdates = Channel<TdApi.AuthorizationState>(Channel.UNLIMITED)
-    private val networks = NetworkMonitor(context) { type -> client?.send(TdApi.SetNetworkType(type), {}) }
+    @Volatile private var networkHeld = true
+    private val networks = NetworkMonitor(context) { type -> if(!networkHeld) client?.send(TdApi.SetNetworkType(type), {}) }
+    private fun releaseNetwork() { networkHeld = false; networks.refresh(force = true) }
     init {
         scope.launch { for(state in authUpdates) handleAuth(state) }
         start()
@@ -42,7 +47,8 @@ class TelegramClient(private val context: Context, private val scope: CoroutineS
         if(BuildConfig.TELEGRAM_API_ID <= 0 || BuildConfig.TELEGRAM_API_HASH.isBlank()) authorization.value = "unconfigured"
         else try {
             Client.execute(TdApi.SetLogVerbosityLevel(0))
-            client = Client.create({ update ->
+            networkHeld = true
+            val started = Client.create({ update ->
                 when(update) {
                     is TdApi.UpdateAuthorizationState -> authUpdates.trySend(update.authorizationState)
                     is TdApi.UpdateConnectionState -> {
@@ -66,11 +72,14 @@ class TelegramClient(private val context: Context, private val scope: CoroutineS
                     }
                 }
             }, { authorization.value = "failed" }, { authorization.value = "failed" })
+            // This pre-initialization request is queued before clients can submit TDLib parameters.
+            started.send(TdApi.SetNetworkType(TdApi.NetworkTypeNone()), {})
+            client = started
             networks.refresh(force = true)
         } catch (_: Throwable) { authorization.value = "failed" }
     }
     private suspend fun handleAuth(state: TdApi.AuthorizationState) {
-        ready.value = state is TdApi.AuthorizationStateReady
+        if(state !is TdApi.AuthorizationStateReady) ready.value = false
         when(state) {
             is TdApi.AuthorizationStateWaitTdlibParameters -> try {
                 request(TdApi.SetTdlibParameters().apply {
@@ -83,12 +92,15 @@ class TelegramClient(private val context: Context, private val scope: CoroutineS
                     systemVersion = android.os.Build.VERSION.RELEASE; applicationVersion = BuildConfig.VERSION_NAME
                 })
             } catch (_: Exception) { authorization.value = "failed" }
-            is TdApi.AuthorizationStateWaitPhoneNumber -> authorization.value = "phone"
-            is TdApi.AuthorizationStateWaitCode -> authorization.value = "code"
-            is TdApi.AuthorizationStateWaitPassword -> authorization.value = "password"
-            is TdApi.AuthorizationStateWaitEmailAddress -> authorization.value = "email"
-            is TdApi.AuthorizationStateWaitEmailCode -> authorization.value = "emailCode"
-            is TdApi.AuthorizationStateReady -> authorization.value = "ready"
+            is TdApi.AuthorizationStateWaitPhoneNumber -> { releaseNetwork(); authorization.value = "phone" }
+            is TdApi.AuthorizationStateWaitCode -> { releaseNetwork(); authorization.value = "code" }
+            is TdApi.AuthorizationStateWaitPassword -> { releaseNetwork(); authorization.value = "password" }
+            is TdApi.AuthorizationStateWaitEmailAddress -> { releaseNetwork(); authorization.value = "email" }
+            is TdApi.AuthorizationStateWaitEmailCode -> { releaseNetwork(); authorization.value = "emailCode" }
+            is TdApi.AuthorizationStateReady -> try {
+                if(networkHeld) reconcileStoppedOutbox()
+                releaseNetwork(); ready.value = true; authorization.value = "ready"
+            } catch(_: Exception) { ready.value = false; authorization.value = "failed" }
             is TdApi.AuthorizationStateClosed -> {
                 generation.incrementAndGet()
                 startingSends.values.forEach { it.completeExceptionally(TelegramFailure(503, "client closed")) }; startingSends.clear()
@@ -96,6 +108,30 @@ class TelegramClient(private val context: Context, private val scope: CoroutineS
                 connection.value = false; client = null; authorization.value = "starting"; scope.launch { delay(300); start() } }
             is TdApi.AuthorizationStateLoggingOut, is TdApi.AuthorizationStateClosing -> authorization.value = "starting"
             else -> authorization.value = "unsupported"
+        }
+    }
+    private suspend fun reconcileStoppedOutbox() {
+        val identity = context.getSharedPreferences("identity", Context.MODE_PRIVATE)
+        val session = identity.getLong("session", 0)
+        val app = context.applicationContext as AbrgramApplication
+        val stopped = stoppedCaptions(app.database.cache().allTransfers(), session)
+        val chatId = identity.getLong("storage_chat", 0)
+        if(stopped.isEmpty() || chatId == 0L) return
+        if(request(TdApi.GetMe()).id != identity.getLong("storage_user", 0)) return
+        var from = 0L
+        val visited = mutableSetOf<Long>()
+        while(true) {
+            val page = request(TdApi.GetChatHistory(chatId, from, 0, 100, true), timeoutMillis = 10_000).messages
+            if(page.isEmpty()) break
+            val pending = page.filter { message ->
+                val caption = (message.content as? TdApi.MessageDocument)?.caption?.text ?: return@filter false
+                shouldRemovePendingUpload(caption, message.sendingState != null, stopped)
+            }.map { it.id }.toLongArray()
+            if(pending.isNotEmpty()) request(TdApi.DeleteMessages(chatId, pending, true), timeoutMillis = 10_000)
+            // onlyLocal accepts actual pending IDs. History is inclusive; never fabricate '-1' IDs.
+            val oldest = page.minOf { it.id }
+            if(oldest == from || !visited.add(oldest)) break
+            from = oldest
         }
     }
     suspend fun authenticate(value: String) {
@@ -189,6 +225,6 @@ class TelegramClient(private val context: Context, private val scope: CoroutineS
         val entities = if(text.startsWith(Envelope.PREFIX)) arrayOf(TdApi.TextEntity(Envelope.PREFIX.length, text.length - Envelope.PREFIX.length, TdApi.TextEntityTypeExpandableBlockQuote())) else emptyArray()
         return sendConfirmed(chat, TdApi.InputMessageText(TdApi.FormattedText(text, entities), null, false))
     }
-    suspend fun document(chat: Long, path: String, caption: String, onUpload: ((TdApi.File) -> Unit)? = null) = sendConfirmed(chat,
-        TdApi.InputMessageDocument(TdApi.InputDocument(TdApi.InputFileLocal(path), null, true), TdApi.FormattedText(caption, emptyArray())), onUpload)
+    suspend fun document(chat: Long, path: String, caption: String, onUpload: ((TdApi.File) -> Unit)? = null, thumbnail: TdApi.InputThumbnail? = null) = sendConfirmed(chat,
+        TdApi.InputMessageDocument(TdApi.InputDocument(TdApi.InputFileLocal(path), thumbnail, true), TdApi.FormattedText(caption, emptyArray())), onUpload)
 }

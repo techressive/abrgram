@@ -143,3 +143,30 @@ User request (2026-12-08): an upload cannot currently be cancelled from the app.
 Decisions: do not implement every researched feature or an updater until requested. A cancelled confirmed document may remain as unreferenced physical data in the private storage channel; never delete already confirmed messages to pretend a send was undone. Source-only checks remain in effect; no APK packaging or live-account claims.
 
 F6 validation (2026-12-08): final focused compilation/unit tests passed, 30 tests / zero failures. Six cancellation/gate tests include the late native response window, cleanup ordering, client closure, cancellation policy and final-publication retry protection. Independent source review found no remaining blockers after fixes. No APK, device capture or live Telegram cancellation acceptance was performed. Local package-ID/import edits remain untouched and are excluded from this publication.
+
+## F7–F10 · Queue, gallery, offline folders and Android picker
+User request (2026-12-08): implement Pause/resume and queue controls; Gallery thumbnails and better filters; Offline folders and cache limits; Android file-picker integration. Preserve local namespace edits, publisher credentials and source-only delivery.
+
+- [x] ISC-39 Paused uploads persist without automatic retry, stop pending sends and resume through the existing guarded attempt lifecycle.
+- [x] ISC-40 Queue order, batch pause/resume/cancel/retry and configurable concurrent-upload limits survive process restart without duplicate publication.
+- [x] ISC-41 Image/video tiles display genuine available thumbnails; filters combine type, date, size, favorites and offline availability.
+- [x] ISC-42 Pinned folders recursively download visible descendants, retain empty folders and refresh in the background as cloud contents change.
+- [x] ISC-43 Cache limits evict least-recently-used temporary media/thumbnail files while protecting pinned files and active readers.
+- [x] ISC-44 Android's file picker exposes the authenticated account's visible hierarchy and supports read access and saving new files through the real upload queue.
+- [x] ISC-45 Provider IDs enforce account-session boundaries, tree grants and safe names; pending saves are durable and never advertised as confirmed cloud files.
+- [x] ISC-46 Room v1 upgrades preserve existing nodes, transfer checkpoints and offline copies; new tables/queue ordering are migrated explicitly.
+
+| isc | type | check | threshold | tool | anchors_to |
+| --- | --- | --- | --- | --- | --- |
+| ISC-39 | assert | control policies and guarded cleanup tests | paused never runs until resumed | JUnit/review | UploadWorker/Queue |
+| ISC-40 | assert | queue ordering and slot planning | no duplicate active ID; bounded slots | JUnit/review | UploadQueue |
+| ISC-41 | assert | combined filter tests and thumbnail source review | real media; bounded fallback downloads | JUnit/compile | Gallery |
+| ISC-42 | assert | descendants/overlapping-pin tests and worker review | visible descendants; session safe | JUnit/review | OfflineWorker |
+| ISC-43 | assert | LRU, leased-file and oversized-file cases | temporary cache bounded after release | JUnit | MediaCache |
+| ISC-44 | manual | SAF provider contracts and queue publication | correct flags; seekable reads; Save As | source review/compile | AbrgramDocumentsProvider |
+| ISC-45 | assert | document ID/name/session tests and provider review | reject stale/malformed IDs and hidden nodes | JUnit/review | ProviderRules |
+| ISC-46 | assert | SQLite migration preservation and Room compilation | old data retained; defaults match | SQLite/KSP | Database |
+
+Decisions: paused sends are removed from TDLib's pending queue; resume reuses the staged original and TDLib's available upload cache, without promising an exact byte offset after backend expiry. Android picker opens existing files read-only and supports saving new files; in-place editing of existing content requires a separately versioned metadata operation. Cache limits cover app-managed temporary media/thumbnails; pinned offline copies remain until explicitly unpinned. No fake thumbnails or transfers, APK packaging, or live-device acceptance claims.
+
+F7–F10 validation (2026-12-08): final focused compilation/Room KSP and 49 unit tests passed. Android lint passed with zero errors (48 non-blocking warnings). Migration preservation and queue SQL passed in-memory SQLite. Independent source review found no remaining material blockers after fixes to outbox restoration, bulk stop IDs, native cleanup slot accounting, session-fenced offline writes, provider writer claims/ancestry and cache lease publication/deferred deletion. Source-only delivery remains the user’s instruction; no APK packaging, rendered-device or live-account acceptance is claimed.

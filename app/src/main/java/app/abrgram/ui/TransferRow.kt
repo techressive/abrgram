@@ -17,7 +17,7 @@ import app.abrgram.data.Transfer
 import app.abrgram.transfer.UploadProgress
 import app.abrgram.transfer.canCancelUpload
 
-@Composable fun TransferRow(transfer: Transfer, live: UploadProgress?, prefs: Preferences, retry: () -> Unit, cancel: () -> Unit) {
+@Composable fun TransferRow(transfer: Transfer, live: UploadProgress?, prefs: Preferences, retry: () -> Unit, cancel: () -> Unit, pause: () -> Unit, resume: () -> Unit, move: (Int) -> Unit) {
     val active = transfer.status == "running"
     val progress = live?.takeIf { active }
     val percent = progress?.percent ?: transfer.progress.coerceIn(0, 100)
@@ -26,7 +26,8 @@ import app.abrgram.transfer.canCancelUpload
         "failed" -> R.string.transfer_failed
         "cancelled" -> R.string.transfer_cancelled
         "complete" -> R.string.transfer_complete
-        "queued" -> R.string.transfer_queued
+        "queued", "scheduled" -> R.string.transfer_queued
+        "paused" -> R.string.transfer_paused
         "running" -> when(phase) {
             "preparing", null -> R.string.transfer_preparing
             "confirming" -> R.string.transfer_confirming
@@ -37,6 +38,8 @@ import app.abrgram.transfer.canCancelUpload
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(transfer.name, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
+            if(transfer.status == "paused") TextButton(onClick = resume) { Text(stringResource(R.string.resume)) }
+            else if(canCancelUpload(transfer.status, maxOf(transfer.progress, percent), phase)) TextButton(onClick = pause) { Text(stringResource(R.string.pause)) }
             if(canCancelUpload(transfer.status, maxOf(transfer.progress, percent), phase)) TextButton(onClick = cancel) { Text(stringResource(R.string.cancel)) }
             if(transfer.status in listOf("failed", "cancelled")) IconButton(onClick = retry) { Icon(Icons.Rounded.Refresh, stringResource(R.string.retry)) }
         }
@@ -62,6 +65,10 @@ import app.abrgram.transfer.canCancelUpload
             }
         } else if(transfer.size > 0) {
             Text(stringResource(R.string.file_size, sizeLabel(transfer.size, prefs.persianNumbers)), style = MaterialTheme.typography.bodySmall)
+        }
+        if(transfer.status == "queued") Row {
+            TextButton(onClick = { move(-1) }) { Text(stringResource(R.string.queue_earlier)) }
+            TextButton(onClick = { move(1) }) { Text(stringResource(R.string.queue_later)) }
         }
         HorizontalDivider(Modifier.padding(top = 8.dp))
     }

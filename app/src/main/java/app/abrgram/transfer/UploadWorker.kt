@@ -17,6 +17,7 @@ import app.abrgram.data.*
 import app.abrgram.telegram.TelegramFailure
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.sync.withLock
 import android.os.SystemClock
 import android.text.format.Formatter
 import java.io.File
@@ -59,14 +60,18 @@ class UploadWorker(context: Context, params: WorkerParameters): CoroutineWorker(
     }
     override suspend fun doWork(): Result {
         val transferId = inputData.getString("id") ?: return Result.failure()
-        return app.uploadGate.withTransfer(transferId) { runTransfer(transferId) }
+        try { return app.uploadGate.withTransfer(transferId) {
+            app.uploadQueue.started(transferId)
+            try { runTransfer(transferId) } finally { app.uploadQueue.finished(transferId) }
+        } }
+        finally { app.scope.launch { runCatching { app.uploadQueue.pump() } } }
     }
     private suspend fun runTransfer(transferId: String): Result = withContext(Dispatchers.IO) {
         val retryPrefs = applicationContext.getSharedPreferences("transfer-retry", Context.MODE_PRIVATE)
         if(retryPrefs.getLong(transferId, 0) > System.currentTimeMillis()) return@withContext Result.retry()
         val dao = app.database.cache()
         var row = dao.transfer(transferId) ?: return@withContext Result.failure()
-        if(row.status == "cancelled" || row.status == "complete") return@withContext Result.success()
+        if(row.status in setOf("cancelled", "complete", "paused")) return@withContext Result.success()
         notificationTransferId = transferId; notificationSession = row.session
         suspend fun checkpoint() { if(dao.updateTransfer(row) == 0) throw CancellationException("transfer cancelled or session changed") }
         try {
@@ -83,7 +88,7 @@ class UploadWorker(context: Context, params: WorkerParameters): CoroutineWorker(
                     val buffer = ByteArray(128 * 1024)
                     while(true) { ensureActive(); val count = input.read(buffer); if(count == -1) break; out.write(buffer, 0, count) }
                 } }
-                row = row.copy(stagedPath = target.absolutePath, size = target.length(), checksum = hashFile(target))
+                row = row.copy(stagedPath = target.absolutePath, size = target.length(), checksum = hashFile(target) { ensureActive() })
                 checkpoint()
                 val source = Uri.parse(row.uri)
                 if(source.authority == "${applicationContext.packageName}.files" && source.path?.startsWith("/imports/") == true) applicationContext.contentResolver.delete(source, null, null)
@@ -123,6 +128,7 @@ class UploadWorker(context: Context, params: WorkerParameters): CoroutineWorker(
             app.repository.commit(Operation(id = row.id, kind = "create", target = node.id, node = node), row.session)
             dao.updateTransfer(row.copy(status = "complete", progress = 100))
             File(row.stagedPath).delete()
+            dao.removeDraft(row.id)
             retryPrefs.edit().remove(transferId).apply()
             Result.success()
         } catch(e: CancellationException) {
@@ -140,23 +146,54 @@ class UploadWorker(context: Context, params: WorkerParameters): CoroutineWorker(
         }
     }
     companion object {
+        private suspend fun stopWork(app: AbrgramApplication, id: String) {
+            withTimeout(5_000) { WorkManager.getInstance(app).cancelUniqueWork("upload-$id").await() }
+            app.uploadGate.withTransfer(id) { }
+        }
         suspend fun cancel(app: AbrgramApplication, transferId: String, session: Long) = withContext(Dispatchers.IO) {
-            app.uploadControls.withTransfer(transferId) {
-                if(app.database.cache().cancelTransfer(transferId, session) == 1)
-                    withTimeout(5_000) { WorkManager.getInstance(app).cancelUniqueWork("upload-$transferId").await() }
-            }
+            app.queueControl.withLock { app.uploadControls.withTransfer(transferId) {
+                if(app.database.cache().cancelTransfer(transferId, session) == 1) stopWork(app, transferId)
+            } }
+            app.uploadQueue.pump()
+        }
+        suspend fun pause(app: AbrgramApplication, transferId: String, session: Long) = withContext(Dispatchers.IO) {
+            app.queueControl.withLock { app.uploadControls.withTransfer(transferId) {
+                if(app.database.cache().pauseTransfer(transferId, session) == 1) stopWork(app, transferId)
+            } }
+            app.uploadQueue.pump()
+        }
+        suspend fun resume(app: AbrgramApplication, transferId: String, session: Long) = withContext(Dispatchers.IO) {
+            app.queueControl.withLock { app.uploadControls.withTransfer(transferId) {
+                val row = app.database.cache().transfer(transferId)
+                if(row?.session == session && row.status == "paused") { stopWork(app, transferId); app.database.cache().resumeTransfer(transferId, session) }
+            } }
+            app.uploadQueue.pump()
         }
         suspend fun retry(app: AbrgramApplication, transferId: String, session: Long, wifiOnly: Boolean) = withContext(Dispatchers.IO) {
-            app.uploadControls.withTransfer(transferId) {
+            app.queueControl.withLock { app.uploadControls.withTransfer(transferId) {
                 val row = app.database.cache().transfer(transferId)
-                if(row?.session == session && row.status in setOf("failed", "cancelled")) {
-                    withTimeout(5_000) { WorkManager.getInstance(app).cancelUniqueWork("upload-$transferId").await() }
-                    // WorkManager's CANCELLED state can precede the old coroutine's resource cleanup.
-                    app.uploadGate.withTransfer(transferId) {
-                        if(app.database.cache().retryTransfer(transferId, session) == 1) schedule(app, transferId, wifiOnly)
+                if(row?.session == session && row.status in setOf("failed", "cancelled")) { stopWork(app, transferId); app.database.cache().retryTransfer(transferId, session) }
+            } }
+            app.uploadQueue.pump()
+        }
+        suspend fun bulk(app: AbrgramApplication, action: String, expectedSession: Long) = withContext(Dispatchers.IO) {
+            app.queueControl.withLock {
+                val dao = app.database.cache(); val session = expectedSession
+                check(session == app.repository.session())
+                val rows = dao.allTransfers().filter { it.session == session }
+                when(action) {
+                    "pause", "cancel" -> {
+                        val eligible = rows.filter { canCancelUpload(it.status, it.progress) && (action == "cancel" || it.status != "paused") }
+                        for(ids in eligible.map { it.id }.chunked(400)) dao.batchStop(session, if(action == "pause") "paused" else "cancelled", action == "cancel", ids)
+                        val target = if(action == "pause") "paused" else "cancelled"
+                        val changed = transitionedStopIds(eligible, dao.allTransfers(), target, session)
+                        for(row in eligible.filter { it.id in changed }) stopWork(app, row.id)
                     }
+                    "resume" -> for(row in rows.filter { it.status == "paused" }) { stopWork(app, row.id); dao.resumeTransfer(row.id, session) }
+                    "retry" -> for(row in rows.filter { it.status == "failed" }) { stopWork(app, row.id); dao.retryTransfer(row.id, session) }
                 }
             }
+            app.uploadQueue.pump()
         }
         suspend fun enqueue(app: AbrgramApplication, uri: Uri, parent: String?, wifiOnly: Boolean, expectedSession: Long = app.repository.session()): String {
             val resolver = app.contentResolver
@@ -168,16 +205,16 @@ class UploadWorker(context: Context, params: WorkerParameters): CoroutineWorker(
             } }
             name = name.substringAfterLast('/').substringAfterLast('\\').filter { it.code >= 32 }.take(255).ifBlank { "file" }
             val id = java.util.UUID.randomUUID().toString()
-            app.repository.enqueueTransfer(Transfer(id, uri.toString(), parent, name, size = size, mime = resolver.getType(uri) ?: "application/octet-stream", session = expectedSession))
-            schedule(app, id, wifiOnly)
+            app.repository.enqueueTransfer(Transfer(id, uri.toString(), parent, name, size = size, mime = resolver.getType(uri) ?: "application/octet-stream", session = expectedSession, queueOrder = System.currentTimeMillis()))
+            app.uploadQueue.pump()
             return id
         }
-        fun schedule(context: Context, id: String, wifiOnly: Boolean) {
+        fun schedule(context: Context, id: String, wifiOnly: Boolean): androidx.work.Operation {
             val request = OneTimeWorkRequestBuilder<UploadWorker>().setInputData(workDataOf("id" to id))
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(if(wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED).build())
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, java.util.concurrent.TimeUnit.SECONDS)
                 .addTag("transfers").build()
-            WorkManager.getInstance(context).enqueueUniqueWork("upload-$id", ExistingWorkPolicy.KEEP, request)
+            return WorkManager.getInstance(context).enqueueUniqueWork("upload-$id", ExistingWorkPolicy.KEEP, request)
         }
     }
 }

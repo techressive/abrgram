@@ -44,7 +44,11 @@ import java.io.File
     val scope = rememberCoroutineScope()
     LaunchedEffect(node.id, retry) {
         failed = false
-        try { file = vm.preview(node) } catch(e: CancellationException) { throw e } catch (_: Exception) { failed = true }
+        file = null
+        var lease: app.abrgram.data.CacheLease? = null
+        try { lease = vm.preview(node); file = lease.file; awaitCancellation() }
+        catch(e: CancellationException) { throw e } catch (_: Exception) { failed = true }
+        finally { lease?.close() }
     }
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Scaffold(modifier = Modifier.fillMaxSize(), topBar = { TopAppBar(title = { Text(node.name, maxLines = 1) }, navigationIcon = { IconButton(onClick = close) { Icon(Icons.Rounded.Close, stringResource(R.string.close)) } }, actions = { IconButton(enabled = file != null, onClick = { file?.let { local -> scope.launch { try { withContext(Dispatchers.IO) { shareFile(context, local, node) } } catch (_: Exception) { failed = true } } } }) { Icon(Icons.Rounded.Share, stringResource(R.string.share)) } }) }) { padding ->

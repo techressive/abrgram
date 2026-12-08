@@ -9,7 +9,12 @@ import androidx.compose.foundation.shape.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
+import kotlinx.coroutines.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -84,9 +89,20 @@ fun categoryAppearance(category: Int): Pair<ImageVector, Color> = when(category)
     else -> Icons.Rounded.Widgets to Color(0xFF52A698)
 }
 @Composable fun FileIcon(node: Node, modifier: Modifier = Modifier) {
+    val app = LocalContext.current.applicationContext as app.abrgram.AbrgramApplication
+    val connected by app.telegram.connection.collectAsStateWithLifecycle()
+    val offlineRevision by app.offlineRevision.collectAsStateWithLifecycle()
+    var thumbnail by remember(node.id) { mutableStateOf<java.io.File?>(null) }
+    LaunchedEffect(node.id, node.checksum, connected, offlineRevision) {
+        var lease: CacheLease? = null
+        try { lease = app.repository.thumbnail(node); thumbnail = lease?.file; awaitCancellation() }
+        catch(e: CancellationException) { throw e } catch(_: Exception) { thumbnail = null }
+        finally { lease?.close() }
+    }
     val appearance = if(node.folder) Icons.Rounded.Folder to Color(0xFFE4AD43) else categoryAppearance(category(node))
     Box(modifier.size(48.dp).background(appearance.second.copy(alpha = .12f), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
-        Icon(appearance.first, null, Modifier.size(27.dp), tint = appearance.second)
+        if(thumbnail != null) AsyncImage(model = thumbnail, contentDescription = node.name, onError = { thumbnail = null }, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)))
+        else Icon(appearance.first, null, Modifier.size(27.dp), tint = appearance.second)
     }
 }
 @Composable fun FileRow(node: Node, prefs: Preferences, selected: Boolean, offline: Boolean, click: () -> Unit, longClick: () -> Unit, more: () -> Unit) {
@@ -111,7 +127,7 @@ fun categoryAppearance(category: Int): Pair<ImageVector, Color> = when(category)
 @Composable fun FileTile(node: Node, prefs: Preferences, selected: Boolean, click: () -> Unit, longClick: () -> Unit, more: () -> Unit) {
     Surface(shape = RoundedCornerShape(18.dp), color = if(selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface) {
         Column(Modifier.combinedClickable(onClick = click, onLongClick = longClick).padding(12.dp)) {
-            Box(Modifier.fillMaxWidth().height(80.dp), contentAlignment = Alignment.Center) { FileIcon(node) }
+            Box(Modifier.fillMaxWidth().height(80.dp), contentAlignment = Alignment.Center) { FileIcon(node, Modifier.fillMaxSize()) }
             Text(node.name, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.ContentOrRtl))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(if(node.folder) stringResource(R.string.folder) else sizeLabel(node.size, prefs.persianNumbers), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

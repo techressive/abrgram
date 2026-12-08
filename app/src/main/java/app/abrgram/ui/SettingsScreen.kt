@@ -30,6 +30,7 @@ import org.drinkless.tdlib.TdApi
     val uriHandler = LocalUriHandler.current
     fun openProfile(url: String) { runCatching { uriHandler.openUri(url) }.onFailure { vm.message.value = R.string.error_generic } }
     val name by vm.repository.accountName.collectAsStateWithLifecycle()
+    val cacheBytes by vm.cacheBytes.collectAsStateWithLifecycle()
     val phone by vm.repository.accountPhone.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Surface(shape = RoundedCornerShape(22.dp)) { Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -43,11 +44,23 @@ import org.drinkless.tdlib.TdApi
             SwitchRow(R.string.persian_numbers, prefs.persianNumbers) { vm.setFlag("persian", it) }
         }
         SettingGroup(R.string.transfer_settings) {
+            Text(stringResource(R.string.parallel_uploads), Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+            Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                (1..3).forEach { count -> FilterChip(selected = prefs.parallelUploads == count, onClick = { vm.setParallel(count) }, label = { Text(digits(count.toString(), prefs.persianNumbers)) }) }
+            }
             SwitchRow(R.string.wifi_only, prefs.wifiOnly) { vm.setFlag("wifi", it) }
             Text(stringResource(R.string.download_location_hint), Modifier.padding(horizontal = 20.dp, vertical = 14.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         SettingGroup(R.string.connection_settings) { SheetAction(R.string.connection_settings, Icons.Rounded.VpnKey) { proxy = true } }
-        SettingGroup(R.string.device_cache) { SheetAction(R.string.clear_cache, Icons.Rounded.CleaningServices) { vm.clearCache() } }
+        SettingGroup(R.string.device_cache) {
+            Text(stringResource(R.string.cache_usage, sizeLabel(cacheBytes, prefs.persianNumbers)), Modifier.padding(20.dp))
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(64,128,256,512,1024,2048).forEach { mib -> FilterChip(selected = prefs.cacheMiB == mib, onClick = { vm.setCacheLimit(mib) }, label = { Text(sizeLabel(mib * 1024L * 1024, prefs.persianNumbers)) }) }
+            }
+            Text(stringResource(R.string.cache_protected), Modifier.padding(horizontal = 20.dp, vertical = 10.dp), style = MaterialTheme.typography.bodySmall)
+            SheetAction(R.string.clear_cache, Icons.Rounded.CleaningServices) { vm.clearCache() }
+        }
+        SettingGroup(R.string.picker_title) { Text(stringResource(R.string.picker_help), Modifier.padding(20.dp), style = MaterialTheme.typography.bodySmall) }
         SettingGroup(R.string.about) {
             SheetAction(R.string.help_title, Icons.Rounded.Info) { info = R.string.help_text }
             SheetAction(R.string.privacy, Icons.Rounded.Info) { info = R.string.privacy_text }
