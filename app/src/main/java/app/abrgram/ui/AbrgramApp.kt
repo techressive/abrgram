@@ -7,6 +7,9 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -33,6 +37,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.abrgram.R
 import app.abrgram.data.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.coroutineScope
 import java.util.Locale
 
 @Composable fun AbrgramApp(vm: MainViewModel) {
@@ -46,10 +52,18 @@ import java.util.Locale
         val notice = message?.let { stringResource(it) }
         LaunchedEffect(notice) { notice?.let { snackbar.showSnackbar(it); vm.message.value = null } }
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            if(auth == "ready") CloudShell(vm, preferences, snackbar)
-            else Scaffold(snackbarHost = { SnackbarHost(snackbar) }, containerColor = MaterialTheme.colorScheme.background) { padding ->
-                if(!started) Welcome(Modifier.padding(padding)) { started = true }
-                else Login(auth, busy, Modifier.padding(padding), vm::login)
+            when(entryScreen(auth, started)) {
+                EntryScreen.Cloud -> CloudShell(vm, preferences, snackbar)
+                EntryScreen.Restoring -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                        Icon(Icons.Rounded.Cloud, null, Modifier.size(72.dp), tint = MaterialTheme.colorScheme.primary)
+                        CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                    }
+                }
+                else -> Scaffold(snackbarHost = { SnackbarHost(snackbar) }, containerColor = MaterialTheme.colorScheme.background) { padding ->
+                    if(entryScreen(auth, started) == EntryScreen.Welcome) Welcome(Modifier.padding(padding)) { started = true }
+                    else Login(auth, busy, Modifier.padding(padding), vm::login)
+                }
             }
         }
     }
@@ -57,12 +71,27 @@ import java.util.Locale
 
 @Composable fun Welcome(modifier: Modifier, start: () -> Unit) {
     var privacy by remember { mutableStateOf(false) }
+    val logo = remember { Animatable(0f) }
+    val title = remember { Animatable(0f) }
+    val copy = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        coroutineScope {
+            launch { logo.animateTo(1f, tween(700, easing = FastOutSlowInEasing)) }
+            launch { delay(120); title.animateTo(1f, tween(550, easing = FastOutSlowInEasing)) }
+            launch { delay(240); copy.animateTo(1f, tween(550, easing = FastOutSlowInEasing)) }
+        }
+    }
     Column(modifier.fillMaxSize().padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height(24.dp))
-        Text(stringResource(R.string.brand_latin), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, letterSpacing = 4.sp)
+        Text(stringResource(R.string.brand_latin), Modifier.graphicsLayer { alpha = title.value }, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, letterSpacing = 4.sp)
         Spacer(Modifier.height(24.dp))
-        Box(Modifier.size(200.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(200.dp).graphicsLayer {
+            alpha = logo.value
+            scaleX = .9f + .1f * logo.value; scaleY = scaleX
+            translationY = (1f - logo.value) * 20.dp.toPx()
+            rotationZ = -4f * (1f - logo.value)
+        }, contentAlignment = Alignment.Center) {
             Box(Modifier.size(192.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape))
             Box(Modifier.offset(x = (-65).dp, y = 55.dp).size(28.dp).background(MaterialTheme.colorScheme.surface, CircleShape))
             Icon(Icons.Rounded.Cloud, null, Modifier.size(158.dp), tint = MaterialTheme.colorScheme.primary)
@@ -71,11 +100,13 @@ import java.util.Locale
             }
         }
         Spacer(Modifier.height(24.dp))
-        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.app_name), Modifier.graphicsLayer { alpha = title.value; translationY = (1f - title.value) * 12.dp.toPx() }, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
+        Column(Modifier.graphicsLayer { alpha = copy.value; translationY = (1f - copy.value) * 12.dp.toPx() }, horizontalAlignment = Alignment.CenterHorizontally) {
         BrandTagline(MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(16.dp))
         Text(stringResource(R.string.welcome_description), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, lineHeight = 29.sp)
+        }
         Spacer(Modifier.height(24.dp))
         }
         Spacer(Modifier.height(12.dp))

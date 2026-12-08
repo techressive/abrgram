@@ -27,7 +27,8 @@ class MainViewModel(application: Application): AndroidViewModel(application) {
     val connectionStatus = app.telegram.connectionStatus
     val preferences = app.settings.flow.stateIn(viewModelScope, SharingStarted.Eagerly, Preferences())
     val nodes = repository.nodes.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
-    val transfers = app.database.cache().observeTransfers().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val transfers = app.database.cache().observeTransfers().map { rows -> rows.filter { it.status != "cancelled" } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val transferProgress = WorkManager.getInstance(app).getWorkInfosByTagFlow("transfers")
         .map { work -> work.filter { it.state == WorkInfo.State.RUNNING }.mapNotNull { TransferProgressData.decode(it.progress) }.toMap() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap<String, UploadProgress>())

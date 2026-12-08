@@ -1,3 +1,9 @@
+## Startup and cancelled-transfer presentation (2026-12-08)
+
+Cancelled transfers disappear from the transfer list and badge count through the observed UI projection; their durable records remain available to native outbox cleanup. Startup now waits for Telegram authorization restoration on a neutral loading screen, rather than temporarily composing onboarding. Resumed code/password/email challenges and authorization errors route directly to login. Fresh phone login retains the welcome page. The welcome cloud/logo enters with a short scale, rise and tilt animation; brand text and slogan fade/slide in with staggered timing, without delaying the login button or account restoration.
+
+Kotlin compilation and all 52 unit tests passed, including three regression cases for startup restoration, fresh login and restored verification/errors. No APK, device animation capture or live-account acceptance was performed. Unrelated local namespace edits and credentials remain excluded from publication.
+
 ## Interface simplification (2026-12-08)
 
 Upload pause/resume/cancel/retry and queue ordering/batch controls use icon buttons with Persian accessibility labels. The welcome/home slogan is exactly «فایل هات، همیشه همرات!» with a separate «رایگان» badge. The home header pairs «ابرگرام» with ABRGRAM. Persian-number selection, simultaneous-upload selection and the temporary-cache section were removed from Settings; existing transfer/cache behavior and stored preferences remain intact. README descriptions were updated accordingly. Focused Kotlin/resource compilation passed; no APK packaging or device visual acceptance was performed. Unrelated local namespace changes remain preserved and excluded from publication.
