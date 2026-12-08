@@ -128,7 +128,8 @@ class MainViewModel(application: Application): AndroidViewModel(application) {
     fun saveOffline(node: Node) = perform { repository.saveOffline(node); message.value = R.string.saved }
     fun download(node: Node, destination: Uri) = perform { repository.export(node, destination); message.value = R.string.saved }
     suspend fun preview(node: Node): File = withContext(Dispatchers.IO) { repository.cachedDownload(node) }
-    fun retry(transfer: Transfer) { UploadWorker.schedule(app, transfer.id, preferences.value.wifiOnly) }
+    fun retry(transfer: Transfer) = perform { UploadWorker.retry(app, transfer.id, transfer.session, preferences.value.wifiOnly) }
+    fun cancelUpload(transfer: Transfer) = perform { UploadWorker.cancel(app, transfer.id, transfer.session) }
     fun setTheme(value: String) = perform { app.settings.text("theme", value) }
     fun setFlag(key: String, value: Boolean) = perform { app.settings.flag(key, value) }
     fun sort(value: String) = perform { app.settings.text("sort", value) }

@@ -15,8 +15,9 @@ import app.abrgram.R
 import app.abrgram.data.Preferences
 import app.abrgram.data.Transfer
 import app.abrgram.transfer.UploadProgress
+import app.abrgram.transfer.canCancelUpload
 
-@Composable fun TransferRow(transfer: Transfer, live: UploadProgress?, prefs: Preferences, retry: () -> Unit) {
+@Composable fun TransferRow(transfer: Transfer, live: UploadProgress?, prefs: Preferences, retry: () -> Unit, cancel: () -> Unit) {
     val active = transfer.status == "running"
     val progress = live?.takeIf { active }
     val percent = progress?.percent ?: transfer.progress.coerceIn(0, 100)
@@ -36,6 +37,7 @@ import app.abrgram.transfer.UploadProgress
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(transfer.name, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
+            if(canCancelUpload(transfer.status, maxOf(transfer.progress, percent), phase)) TextButton(onClick = cancel) { Text(stringResource(R.string.cancel)) }
             if(transfer.status in listOf("failed", "cancelled")) IconButton(onClick = retry) { Icon(Icons.Rounded.Refresh, stringResource(R.string.retry)) }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

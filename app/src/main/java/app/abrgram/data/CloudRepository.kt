@@ -158,7 +158,7 @@ class CloudRepository(val context: Context, val telegram: TelegramClient, val da
         val found = telegram.request(TdApi.SearchChatMessages().apply {
             chatId = storageChat; query = "ABRGRAM_FILE_$operationId"; limit = 10
             filter = TdApi.SearchMessagesFilterDocument()
-        }).messages.firstOrNull { (it.content as? TdApi.MessageDocument)?.caption?.text == "ABRGRAM_FILE_$operationId" }
+        }).messages.firstOrNull { confirmedHistoryMessage(it.id, it.sendingState != null) && (it.content as? TdApi.MessageDocument)?.caption?.text == "ABRGRAM_FILE_$operationId" }
         return found?.id ?: telegram.document(storageChat, path, "ABRGRAM_FILE_$operationId", onUpload).id
     }
     suspend fun cachedDownload(node: Node): File {

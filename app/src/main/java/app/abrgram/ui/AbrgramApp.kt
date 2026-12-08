@@ -287,7 +287,7 @@ import java.util.Locale
     if(transferSheet) ModalBottomSheet(onDismissRequest = { transferSheet = false }) {
         Text(stringResource(R.string.transfers), Modifier.padding(24.dp), style = MaterialTheme.typography.titleLarge)
         LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) { items(transfers.filter { it.status != "complete" }, key = { it.id }) { transfer ->
-            TransferRow(transfer, transferProgress[transfer.id], prefs) { vm.retry(transfer) }
+            TransferRow(transfer, transferProgress[transfer.id], prefs, retry = { vm.retry(transfer) }, cancel = { vm.cancelUpload(transfer) })
         } }
     }
     preview?.let { PreviewDialog(it, vm, { preview = null }) }

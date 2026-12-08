@@ -7,6 +7,7 @@ import app.abrgram.data.normalizedPhone
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import app.abrgram.data.Envelope
+import app.abrgram.transfer.awaitSendStart
 import kotlinx.coroutines.flow.*
 import org.drinkless.tdlib.Client
 import org.drinkless.tdlib.TdApi
@@ -24,6 +25,7 @@ class TelegramClient(private val context: Context, private val scope: CoroutineS
     @Volatile var onHistoryInvalidated: ((Long) -> Unit)? = null
     val ready = MutableStateFlow(false)
     private val fileListeners = ConcurrentHashMap<java.util.UUID, Pair<Int, (TdApi.File) -> Unit>>()
+    private val startingSends = ConcurrentHashMap<java.util.UUID, CompletableDeferred<TdApi.Message>>()
     private val sent = ConcurrentHashMap<Long, CompletableDeferred<TdApi.Message>>()
     private val generation = java.util.concurrent.atomic.AtomicLong()
     private val clients = MutableStateFlow<Client?>(null)
@@ -89,6 +91,7 @@ class TelegramClient(private val context: Context, private val scope: CoroutineS
             is TdApi.AuthorizationStateReady -> authorization.value = "ready"
             is TdApi.AuthorizationStateClosed -> {
                 generation.incrementAndGet()
+                startingSends.values.forEach { it.completeExceptionally(TelegramFailure(503, "client closed")) }; startingSends.clear()
                 sent.values.forEach { it.completeExceptionally(TelegramFailure(503, "client closed")) }; sent.clear()
                 connection.value = false; client = null; authorization.value = "starting"; scope.launch { delay(300); start() } }
             is TdApi.AuthorizationStateLoggingOut, is TdApi.AuthorizationStateClosing -> authorization.value = "starting"
@@ -123,10 +126,28 @@ class TelegramClient(private val context: Context, private val scope: CoroutineS
     /** A SendMessage response can still be pending; await the server acknowledgement before returning. */
     suspend fun sendConfirmed(chat: Long, content: TdApi.InputMessageContent, onUpload: ((TdApi.File) -> Unit)? = null): TdApi.Message {
         val sendingGeneration = generation.get()
-        val initial = request(TdApi.SendMessage().apply {
-            chatId = chat; inputMessageContent = content
-            options = TdApi.MessageSendOptions().apply { disableNotification = true; fromBackground = true }
-        })
+        val upload = content is TdApi.InputMessageDocument
+        val active = clients.filterNotNull().first()
+        val response = CompletableDeferred<TdApi.Message>()
+        val token = java.util.UUID.randomUUID()
+        startingSends[token] = response
+        val initial = try {
+            check(generation.get() == sendingGeneration) { "client changed" }
+            // SendMessage returns the local pending message; connection progress happens afterward.
+            // Closed fails this promise, so cancellation waits for either this response or closure.
+            active.send(TdApi.SendMessage().apply {
+                chatId = chat; inputMessageContent = content
+                options = TdApi.MessageSendOptions().apply { disableNotification = true; fromBackground = true }
+            }, { result ->
+                when(result) {
+                    is TdApi.Message -> response.complete(result)
+                    is TdApi.Error -> response.completeExceptionally(TelegramFailure(result.code, result.message))
+                    else -> response.completeExceptionally(TelegramFailure(503, "unexpected send response"))
+                }
+            }, { response.completeExceptionally(TelegramFailure(503, "client unavailable")) })
+            if(generation.get() != sendingGeneration) response.completeExceptionally(TelegramFailure(503, "client closed"))
+            awaitSendStart(response) { message -> if(upload) cancelPendingUpload(message, sendingGeneration) }
+        } finally { startingSends.remove(token) }
         val file = (initial.content as? TdApi.MessageDocument)?.document?.document
         val subscription = java.util.UUID.randomUUID()
         // Register the acknowledgement waiter before another suspension (including GetFile).
@@ -142,10 +163,22 @@ class TelegramClient(private val context: Context, private val scope: CoroutineS
                 catch(_: Exception) { /* Progress must not fail an otherwise valid send. */ }
             }
             return if(completion == null) initial else timeout(30 * 60_000L) { completion.await() }
+        } catch(e: Exception) {
+            if(upload) cancelPendingUpload(initial, sendingGeneration)
+            throw e
         } finally {
             fileListeners.remove(subscription)
             if(completion != null) sent.remove(initial.id, completion)
         }
+    }
+    private suspend fun cancelPendingUpload(message: TdApi.Message, sendingGeneration: Long) = withContext(NonCancellable) {
+        if(message.sendingState == null || generation.get() != sendingGeneration) return@withContext
+        try {
+            val pending = request(TdApi.GetMessage(message.chatId, message.id), timeoutMillis = 3_000)
+            // Never revoke an acknowledged message, including one whose temporary ID was remapped.
+            if(generation.get() == sendingGeneration && pending.id == message.id && pending.sendingState != null)
+                request(TdApi.DeleteMessages(message.chatId, longArrayOf(message.id), true), timeoutMillis = 3_000)
+        } catch(_: Exception) { /* Already acknowledged/deleted or the original session is unavailable. */ }
     }
     suspend fun reconnect() {
         networks.refresh(force = true)

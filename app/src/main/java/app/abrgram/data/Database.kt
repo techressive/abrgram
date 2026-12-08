@@ -21,11 +21,17 @@ interface CacheDao {
     @Query("SELECT * FROM transfers ORDER BY rowid") fun observeTransfers(): Flow<List<Transfer>>
     @Query("SELECT * FROM transfers WHERE id=:id") suspend fun transfer(id: String): Transfer?
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun saveTransfer(transfer: Transfer)
-    @Query("UPDATE transfers SET stagedPath=:path, messageId=:messageId, checksum=:checksum, size=:size, status=:status, progress=:progress WHERE id=:id AND session=:session")
+    @Query("UPDATE transfers SET stagedPath=:path, messageId=:messageId, checksum=:checksum, size=:size, status=:status, progress=:progress WHERE id=:id AND session=:session AND status != 'cancelled'")
     suspend fun updateTransferRow(id: String, session: Long, path: String, messageId: Long, checksum: String, size: Long, status: String, progress: Int): Int
     suspend fun updateTransfer(row: Transfer): Int = updateTransferRow(row.id, row.session, row.stagedPath, row.messageId, row.checksum, row.size, row.status, row.progress)
     @Query("UPDATE transfers SET progress=:progress WHERE id=:id AND session=:session AND status='running'")
     suspend fun updateTransferProgress(id: String, session: Long, progress: Int): Int
+    @Query("UPDATE transfers SET status='cancelled' WHERE id=:id AND session=:session AND status IN ('queued','waiting','running') AND progress < 100")
+    suspend fun cancelTransfer(id: String, session: Long): Int
+    @Query("UPDATE transfers SET status='cancelled' WHERE id=:id AND session=:session AND status IN ('queued','waiting','running')")
+    suspend fun interruptTransfer(id: String, session: Long): Int
+    @Query("UPDATE transfers SET status='queued' WHERE id=:id AND session=:session AND status IN ('failed','cancelled')")
+    suspend fun retryTransfer(id: String, session: Long): Int
     @Query("DELETE FROM transfers") suspend fun deleteTransfers()
     @Query("SELECT * FROM offline") fun observeOffline(): Flow<List<OfflineFile>>
     @Query("SELECT * FROM offline WHERE id=:id") suspend fun offline(id: String): OfflineFile?

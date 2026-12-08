@@ -1,3 +1,9 @@
+## Upload cancellation and feature research (2026-12-08)
+
+Queued/waiting/active uploads below 100% expose a Persian Cancel button in the transfer panel. A nonexported receiver applies the same guarded cancellation path to notifications. Cancellation persists the queue status and stops the unique WorkManager job. Pending Telegram message cleanup checks the original temporary ID and never revokes confirmed messages. Late initial send responses are awaited and cleaned up inside the attempt lifetime; retries serialize behind cleanup while different files remain concurrent. Once final publication may have begun, cancellation stays disabled even if confirmation schedules a retry. Confirmed but unpublished physical content may remain in the private channel and can be reused by an explicit retry.
+
+Final focused tests passed (30 tests, zero failures), including six cancellation/control regressions. Independent source review passed. No APK packaging or live Telegram account/device acceptance was performed. Feature proposals and a GitHub Releases updater design are documented in [FEATURE_ROADMAP.md](docs/FEATURE_ROADMAP.md); these proposals are not implemented by this source update. Local package namespace edits were preserved without publishing them.
+
 ## Upload progress and Settings footer (2026-12-08)
 
 Per-file progress uses TDLib UpdateFile uploaded-byte counters and WorkManager progress, with percentage, uploaded/total size, measured speed and estimated remaining time. Reports and notifications refresh once per second during upload; preparation and final acknowledgement have separate labels. Speed starts from the first observed counter rather than counting resumed/cached bytes as new traffic. Room's existing schema is preserved. File selection opens the transfer panel. Settings ends with accessible GitHub/Instagram logo buttons and the developer credit.

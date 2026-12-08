@@ -1,5 +1,7 @@
 package app.abrgram.transfer
 
+import android.app.PendingIntent
+import android.content.Intent
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
@@ -21,6 +23,8 @@ import java.io.File
 
 class UploadWorker(context: Context, params: WorkerParameters): CoroutineWorker(context, params) {
     private val app = applicationContext as AbrgramApplication
+    private var notificationTransferId = ""
+    private var notificationSession = 0L
     private var notificationName = ""
     private var notificationProgress = UploadProgress()
     private suspend fun report(transferId: String, progress: UploadProgress) {
@@ -41,25 +45,36 @@ class UploadWorker(context: Context, params: WorkerParameters): CoroutineWorker(
             Formatter.formatShortFileSize(applicationContext, progress.uploaded),
             Formatter.formatShortFileSize(applicationContext, progress.total),
             Formatter.formatShortFileSize(applicationContext, progress.bytesPerSecond)) else phaseLabel
+        val cancel = PendingIntent.getBroadcast(applicationContext, id.hashCode(),
+            Intent(applicationContext, CancelUploadReceiver::class.java).apply {
+                data = Uri.parse("abrgram://cancel/${notificationTransferId}")
+                putExtra("transfer_id", notificationTransferId); putExtra("session", notificationSession)
+            }, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(applicationContext, "transfers").setSmallIcon(R.drawable.ic_launcher)
             .setContentTitle(notificationName.ifBlank { applicationContext.getString(R.string.uploading) })
             .setContentText(details).setOnlyAlertOnce(true).setOngoing(true)
             .setProgress(100, progress.percent, progress.phase == "preparing")
-            .addAction(0, applicationContext.getString(R.string.cancel), WorkManager.getInstance(applicationContext).createCancelPendingIntent(id)).build()
+            .apply { if(progress.phase != "confirming" && notificationTransferId.isNotBlank()) addAction(0, applicationContext.getString(R.string.cancel), cancel) }.build()
         return ForegroundInfo(id.hashCode(), notification, if(android.os.Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0)
     }
-    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        val transferId = inputData.getString("id") ?: return@withContext Result.failure()
+    override suspend fun doWork(): Result {
+        val transferId = inputData.getString("id") ?: return Result.failure()
+        return app.uploadGate.withTransfer(transferId) { runTransfer(transferId) }
+    }
+    private suspend fun runTransfer(transferId: String): Result = withContext(Dispatchers.IO) {
         val retryPrefs = applicationContext.getSharedPreferences("transfer-retry", Context.MODE_PRIVATE)
         if(retryPrefs.getLong(transferId, 0) > System.currentTimeMillis()) return@withContext Result.retry()
         val dao = app.database.cache()
         var row = dao.transfer(transferId) ?: return@withContext Result.failure()
+        if(row.status == "cancelled" || row.status == "complete") return@withContext Result.success()
+        notificationTransferId = transferId; notificationSession = row.session
+        suspend fun checkpoint() { if(dao.updateTransfer(row) == 0) throw CancellationException("transfer cancelled or session changed") }
         try {
             notificationName = row.name
             report(transferId, UploadProgress(total = row.size))
             check(row.session == app.repository.session())
             row = row.copy(status = "running")
-            dao.updateTransfer(row)
+            checkpoint()
             app.repository.initialize()
             check(row.session == app.repository.session())
             if(row.stagedPath.isBlank()) {
@@ -69,7 +84,7 @@ class UploadWorker(context: Context, params: WorkerParameters): CoroutineWorker(
                     while(true) { ensureActive(); val count = input.read(buffer); if(count == -1) break; out.write(buffer, 0, count) }
                 } }
                 row = row.copy(stagedPath = target.absolutePath, size = target.length(), checksum = hashFile(target))
-                check(dao.updateTransfer(row) == 1)
+                checkpoint()
                 val source = Uri.parse(row.uri)
                 if(source.authority == "${applicationContext.packageName}.files" && source.path?.startsWith("/imports/") == true) applicationContext.contentResolver.delete(source, null, null)
             }
@@ -100,7 +115,7 @@ class UploadWorker(context: Context, params: WorkerParameters): CoroutineWorker(
                     } finally { reporter.cancelAndJoin() }
                 }
                 row = row.copy(messageId = messageId, progress = 100, status = "running")
-                dao.updateTransfer(row)
+                checkpoint()
             }
             // Bytes can be fully uploaded while filesystem metadata still needs acknowledgement.
             report(transferId, UploadProgress(row.size, row.size, phase = "confirming"))
@@ -111,7 +126,7 @@ class UploadWorker(context: Context, params: WorkerParameters): CoroutineWorker(
             retryPrefs.edit().remove(transferId).apply()
             Result.success()
         } catch(e: CancellationException) {
-            withContext(NonCancellable) { dao.transfer(row.id)?.takeIf { it.session == row.session }?.let { dao.updateTransfer(it.copy(status = "cancelled")) } }
+            withContext(NonCancellable) { dao.interruptTransfer(row.id, row.session) }
             throw e
         } catch(e: Exception) {
             if(e is TelegramFailure && e.code == 429) {
@@ -125,6 +140,24 @@ class UploadWorker(context: Context, params: WorkerParameters): CoroutineWorker(
         }
     }
     companion object {
+        suspend fun cancel(app: AbrgramApplication, transferId: String, session: Long) = withContext(Dispatchers.IO) {
+            app.uploadControls.withTransfer(transferId) {
+                if(app.database.cache().cancelTransfer(transferId, session) == 1)
+                    withTimeout(5_000) { WorkManager.getInstance(app).cancelUniqueWork("upload-$transferId").await() }
+            }
+        }
+        suspend fun retry(app: AbrgramApplication, transferId: String, session: Long, wifiOnly: Boolean) = withContext(Dispatchers.IO) {
+            app.uploadControls.withTransfer(transferId) {
+                val row = app.database.cache().transfer(transferId)
+                if(row?.session == session && row.status in setOf("failed", "cancelled")) {
+                    withTimeout(5_000) { WorkManager.getInstance(app).cancelUniqueWork("upload-$transferId").await() }
+                    // WorkManager's CANCELLED state can precede the old coroutine's resource cleanup.
+                    app.uploadGate.withTransfer(transferId) {
+                        if(app.database.cache().retryTransfer(transferId, session) == 1) schedule(app, transferId, wifiOnly)
+                    }
+                }
+            }
+        }
         suspend fun enqueue(app: AbrgramApplication, uri: Uri, parent: String?, wifiOnly: Boolean, expectedSession: Long = app.repository.session()): String {
             val resolver = app.contentResolver
             var name = "file"

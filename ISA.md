@@ -126,3 +126,20 @@ User request (2026-12-08): each selected upload has a progress bar, upload speed
 Decisions: use TDLib file updates and WorkManager progress, preserving the existing Room schema and real authentication. The existing app and the user's stated behavior are the design reference. Source-only validation supersedes native packaging/visual acceptance; no live-upload or rendered-device claim without device evidence. Keep version 0.8 unless the user requests a version change.
 
 F5 validation (2026-12-08): final `:app:testDebugUnitTest` passed (24 tests, zero failures). Six new upload-meter tests cover resumed counters, stalls, clock/counter resets, bounds, concurrent files and ETA. Independent source review found and verified a fix for the fresh-worker status returning to queued after staging; no remaining blockers. Footer order and accessible icon-only links were source-reviewed. Native visual/live-upload acceptance was not run because source-only delivery remains the user’s instruction; no APK was packaged.
+
+## F6 · Cancel uploads from the transfer panel
+User request (2026-12-08): an upload cannot currently be cancelled from the app. Add a visible cancel action and stop the actual pending Telegram send; research feature additions and Settings-based app updates separately. Preserve local namespace changes and source-only delivery.
+
+- [x] ISC-36 Queued, waiting and uploading files have a visible Persian cancel action; completion/final publication cannot be cancelled as if still pending.
+- [x] ISC-37 Cancelling persists a terminal queue status, cancels the unique WorkManager job and removes only an unconfirmed pending Telegram upload message, including a late send response.
+- [x] ISC-38 Retrying waits for the old attempt's cleanup; attempts for different files remain concurrent. Cancellation cannot turn confirmed metadata into a false success or delete confirmed file content.
+
+| isc | type | check | threshold | tool | anchors_to |
+| --- | --- | --- | --- | --- | --- |
+| ISC-36 | assert | cancellation policy and UI/notification wiring | allowed only before finalization | JUnit/source review | TransferRow/UploadWorker |
+| ISC-37 | manual | request cancellation and abandoned response handling | pending-only deletion; queued status durable | source review | TelegramClient/CacheDao |
+| ISC-38 | assert | keyed attempt gate and worker checkpoints | same file serial, different files concurrent | coroutine tests/review | TransferGate/UploadWorker |
+
+Decisions: do not implement every researched feature or an updater until requested. A cancelled confirmed document may remain as unreferenced physical data in the private storage channel; never delete already confirmed messages to pretend a send was undone. Source-only checks remain in effect; no APK packaging or live-account claims.
+
+F6 validation (2026-12-08): final focused compilation/unit tests passed, 30 tests / zero failures. Six cancellation/gate tests include the late native response window, cleanup ordering, client closure, cancellation policy and final-publication retry protection. Independent source review found no remaining blockers after fixes. No APK, device capture or live Telegram cancellation acceptance was performed. Local package-ID/import edits remain untouched and are excluded from this publication.
