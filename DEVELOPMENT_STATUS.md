@@ -1,3 +1,7 @@
+## Interface simplification (2026-12-08)
+
+Upload pause/resume/cancel/retry and queue ordering/batch controls use icon buttons with Persian accessibility labels. The welcome/home slogan is exactly «فایل هات، همیشه همرات!» with a separate «رایگان» badge. The home header pairs «ابرگرام» with ABRGRAM. Persian-number selection, simultaneous-upload selection and the temporary-cache section were removed from Settings; existing transfer/cache behavior and stored preferences remain intact. README descriptions were updated accordingly. Focused Kotlin/resource compilation passed; no APK packaging or device visual acceptance was performed. Unrelated local namespace changes remain preserved and excluded from publication.
+
 ## Queue, gallery, offline folders and Android picker (2026-12-08)
 
 Implemented persistent pause/resume, queue ordering, atomic batch controls and one-to-three concurrent upload reservations. Active native cleanup retains its slot. Restored clients hold TDLib's network before initialization, reconcile paused/cancelled pending outbox messages locally, then enable networking; real login states enable networking for verification. Resume retains the staged original and uses TDLib's available upload cache; exact byte continuation after backend expiry is not guaranteed.

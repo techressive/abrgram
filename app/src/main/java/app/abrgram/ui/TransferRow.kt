@@ -2,7 +2,7 @@ package app.abrgram.ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -38,9 +38,9 @@ import app.abrgram.transfer.canCancelUpload
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(transfer.name, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
-            if(transfer.status == "paused") TextButton(onClick = resume) { Text(stringResource(R.string.resume)) }
-            else if(canCancelUpload(transfer.status, maxOf(transfer.progress, percent), phase)) TextButton(onClick = pause) { Text(stringResource(R.string.pause)) }
-            if(canCancelUpload(transfer.status, maxOf(transfer.progress, percent), phase)) TextButton(onClick = cancel) { Text(stringResource(R.string.cancel)) }
+            if(transfer.status == "paused") IconButton(onClick = resume) { Icon(Icons.Rounded.PlayArrow, stringResource(R.string.resume)) }
+            else if(canCancelUpload(transfer.status, maxOf(transfer.progress, percent), phase)) IconButton(onClick = pause) { Icon(Icons.Rounded.Pause, stringResource(R.string.pause)) }
+            if(canCancelUpload(transfer.status, maxOf(transfer.progress, percent), phase)) IconButton(onClick = cancel) { Icon(Icons.Rounded.Close, stringResource(R.string.cancel)) }
             if(transfer.status in listOf("failed", "cancelled")) IconButton(onClick = retry) { Icon(Icons.Rounded.Refresh, stringResource(R.string.retry)) }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -67,8 +67,8 @@ import app.abrgram.transfer.canCancelUpload
             Text(stringResource(R.string.file_size, sizeLabel(transfer.size, prefs.persianNumbers)), style = MaterialTheme.typography.bodySmall)
         }
         if(transfer.status == "queued") Row {
-            TextButton(onClick = { move(-1) }) { Text(stringResource(R.string.queue_earlier)) }
-            TextButton(onClick = { move(1) }) { Text(stringResource(R.string.queue_later)) }
+            IconButton(onClick = { move(-1) }) { Icon(Icons.Rounded.ArrowUpward, stringResource(R.string.queue_earlier)) }
+            IconButton(onClick = { move(1) }) { Icon(Icons.Rounded.ArrowDownward, stringResource(R.string.queue_later)) }
         }
         HorizontalDivider(Modifier.padding(top = 8.dp))
     }

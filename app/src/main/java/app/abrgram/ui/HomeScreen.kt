@@ -31,7 +31,7 @@ import app.abrgram.data.*
     LazyColumn(contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 20.dp, bottom = 100.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
         item { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.hello), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Text(stringResource(R.string.welcome_title), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            BrandTagline()
         } }
         item {
             Surface(color = MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {

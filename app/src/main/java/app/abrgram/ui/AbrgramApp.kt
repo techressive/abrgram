@@ -73,7 +73,7 @@ import java.util.Locale
         Spacer(Modifier.height(24.dp))
         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
-        Text(stringResource(R.string.welcome_title), style = MaterialTheme.typography.titleLarge)
+        BrandTagline(MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(16.dp))
         Text(stringResource(R.string.welcome_description), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, lineHeight = 29.sp)
         Spacer(Modifier.height(24.dp))
@@ -195,7 +195,7 @@ import java.util.Locale
         }, floatingActionButton = {
             if(tab < 2 && filter != R.string.trash) FloatingActionButton(onClick = { add = true }, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary, shape = RoundedCornerShape(20.dp)) { Icon(Icons.Rounded.Add, stringResource(R.string.add), Modifier.size(30.dp)) }
         }, topBar = {
-            if(tab == 0) TopAppBar(title = { Column { Text(stringResource(R.string.app_name), fontWeight = FontWeight.Bold); Text(stringResource(R.string.brand_latin), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = 2.sp) } },
+            if(tab == 0) TopAppBar(title = { Column { Text(stringResource(R.string.brand_persian), fontWeight = FontWeight.Bold); Text(stringResource(R.string.brand_latin), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = 2.sp) } },
                 navigationIcon = { Box(Modifier.padding(start = 16.dp, end = 8.dp).size(42.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Cloud, null, tint = MaterialTheme.colorScheme.primary) } },
                 actions = { IconButton(onClick = { tab = 1; search = true }) { Icon(Icons.Rounded.Search, stringResource(R.string.search)) } }, colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background))
             else TopAppBar(title = {
@@ -297,8 +297,8 @@ import java.util.Locale
     }
     if(transferSheet) ModalBottomSheet(onDismissRequest = { transferSheet = false }) {
         Text(stringResource(R.string.transfers), Modifier.padding(24.dp), style = MaterialTheme.typography.titleLarge)
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-            listOf("pause" to R.string.pause_all, "resume" to R.string.resume_all, "retry" to R.string.retry_failed, "cancel" to R.string.cancel_all).forEach { (action, label) -> TextButton(enabled = !queueBusy, onClick = { vm.queueAction(action) }) { Text(stringResource(label)) } }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(Triple("pause", R.string.pause_all, Icons.Rounded.PauseCircle), Triple("resume", R.string.resume_all, Icons.Rounded.PlayCircle), Triple("retry", R.string.retry_failed, Icons.Rounded.Refresh), Triple("cancel", R.string.cancel_all, Icons.Rounded.Cancel)).forEach { (action, label, icon) -> IconButton(enabled = !queueBusy, onClick = { vm.queueAction(action) }) { Icon(icon, stringResource(label)) } }
         }
         LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) { items(transfers.filter { it.status != "complete" }, key = { it.id }) { transfer ->
             TransferRow(transfer, transferProgress[transfer.id], prefs, retry = { vm.retry(transfer) }, cancel = { vm.cancelUpload(transfer) }, pause = { vm.pauseUpload(transfer) }, resume = { vm.resumeUpload(transfer) }, move = { vm.moveUpload(transfer, it) })
@@ -324,6 +324,15 @@ import java.util.Locale
         }
     }, confirmButton = { TextButton(onClick = { choose(parent) }) { Text(stringResource(if(copy) R.string.copy_here else R.string.move_here)) } }, dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.cancel)) } })
 }
+@Composable fun BrandTagline(style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyMedium) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.welcome_title), Modifier.weight(1f, fill = false), style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
+            Text(stringResource(R.string.free_badge), Modifier.padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
 @Composable fun sizeLabel(bytes: Long, persian: Boolean): String {
     val units = listOf(R.string.bytes, R.string.kilobytes, R.string.megabytes, R.string.gigabytes)
     var count = bytes.toDouble(); var unit = 0

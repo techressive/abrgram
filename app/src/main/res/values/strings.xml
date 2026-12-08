@@ -1,10 +1,12 @@
 <resources>
     <string name="app_name">Abrgram</string>
     <string name="brand_latin">ABRGRAM</string>
+    <string name="brand_persian">ابرگرام</string>
+    <string name="free_badge">رایگان</string>
     <string name="home">خانه</string>
     <string name="files">فایل‌ها</string>
     <string name="settings">تنظیمات</string>
-    <string name="welcome_title">فایل‌هات، همیشه همراهت</string>
+    <string name="welcome_title">فایل هات، همیشه همرات!</string>
     <string name="welcome_description">عکس‌ها، ویدیوها و فایل‌هایت را در فضای ابری شخصی خودت ذخیره کن و همه‌جا به آن‌ها دسترسی داشته باش.</string>
     <string name="lets_go">بریم تو کارش!</string>
     <string name="telegram_note">فضای ابری شما با استفاده از حساب تلگرام ایجاد می‌شود.</string>
