@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/techressive/abrgram"><img src="docs/assets/version.svg" alt="نسخهٔ پیش‌نمایش ۰٫۸" /></a>
+  <a href="https://github.com/techressive/abrgram"><img src="docs/assets/version.svg" alt="نسخهٔ ۱٫۰" /></a>
   <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&amp;logo=android&amp;logoColor=white" alt="اندروید ۸ و بالاتر" />
   <img src="https://img.shields.io/badge/Kotlin-2.2.21-7F52FF?style=flat-square&amp;logo=kotlin&amp;logoColor=white" alt="ساخته‌شده با کاتلین" />
   <img src="https://img.shields.io/badge/Jetpack-Compose-4285F4?style=flat-square&amp;logo=jetpackcompose&amp;logoColor=white" alt="رابط کاربری Jetpack Compose" />
@@ -22,7 +22,7 @@
 
 [شروع کار](#getting-started) · [امکانات](#features) · [تصویر برنامه](#preview) · [ساخت پروژه](#build) · [حریم خصوصی](#privacy) · [مشارکت](#contributing)
 
-> ℹ️ **وضعیت نسخه:** **نسخهٔ ۰٫۸ در حال توسعه است.** امکانات زیر در کد پیاده‌سازی شده‌اند؛ آزمون کامل ورود، انتقال فایل و بازیابی چنددستگاهی با حساب واقعی هنوز ثبت نشده است. آخرین اجرای ثبت‌شدهٔ آزمون‌های واحد، **۵۲ آزمون موفق** داشته است. جزئیات در [وضعیت توسعه](DEVELOPMENT_STATUS.md) آمده است.
+> ℹ️ **وضعیت نسخه:** **نسخهٔ ۱٫۰، نخستین انتشار عمومی است.** امکانات زیر در کد پیاده‌سازی شده‌اند؛ آزمون کامل ورود، انتقال فایل و بازیابی چنددستگاهی با حساب واقعی هنوز ثبت نشده است. آخرین اجرای ثبت‌شدهٔ آزمون‌های واحد، **۵۲ آزمون موفق** داشته است. جزئیات در [وضعیت توسعه](DEVELOPMENT_STATUS.md) آمده است.
 
 <a id="features"></a>
 
